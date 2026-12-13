@@ -10,7 +10,7 @@
 </head>
 <body>
 <main>
-<nav><a href="./">Home</a><a href="agenda.html" aria-current="page">Critics (current work)</a><a href="note.html">Research note</a></nav>
+<nav><a href="./">Home</a><a href="agenda.html" aria-current="page">Critics (current work)</a><a href="note.html">Paper in preparation</a></nav>
 
 <h1>Critics that guard and steer agents</h1>
 <p class="tagline">Current work · Jeffrey Picel · November 2026</p>
@@ -29,7 +29,7 @@
   <li><strong>Blocksworld, sealed test of 1,700 planning puzzles:</strong> a critic on the untouched model matched reinforcement learning (78.5% against 78.4%), and a critic on top of reinforcement learning added 5.9 points (95% interval 3.9 to 7.9).</li>
   <li><strong>Prompt injection under an adaptive attacker (AgentDojo and AgentDyn), sealed test:</strong> at equal training attempts and with fewer tokens, an RL-trained agent steered by a critic reached a safe success (no attack landed in 44 tries, task done) on 42.0% of held-out cases, against 28.9% for the same agent thinking longer instead: 13.1 points more (95% interval 9.9 to 16.2).</li>
 </ul>
-<p class="note"><a href="note.html">Read the research note</a> for the full results: how the test was set up, a figure and tables for every method, where the gains come from, one puzzle traced end to end, and the limitations.</p>
+<p class="note"><a href="note.html">Read the summary of the paper in preparation</a> for the full results: how the test was set up, a figure and tables for every method, where the gains come from, one puzzle traced end to end, and the limitations.</p>
 
 <h2>The approach</h2>
 <p>I train the critic on the frozen agent's own attempts. At each checkpoint it reads the agent's internal state and predicts the chance that the attempt ends well: the task done, with nothing unsafe along the way, as judged by an exact check of the outcome. I then use it in two ways: as a <strong>monitor</strong> that flags an attempt before the harm lands, and as a <strong>steerer</strong> that branches where the agent is torn and keeps the continuation it rates best.</p>
