@@ -5,14 +5,14 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paper in preparation · Jeffrey Picel</title>
-<meta name="description" content="Paper in preparation: on tasks with risky actions, steering with a value model still helps after reinforcement learning, at equal samples, on held-out tests in planning and prompt injection.">
+<meta name="description" content="Paper in preparation: on tasks with risky actions, guiding with a value model still helps after reinforcement learning, at equal samples, on held-out tests in planning and prompt injection.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
 <nav><a href="./">Home</a><a href="agenda.html">Research agenda: value models</a><a href="note.html" aria-current="page">Paper in preparation</a></nav>
 
-<h1>Judge before acting: a value model makes RL-trained agents safer at matched compute</h1>
+<h1>Judge before acting: a value model guiding inference makes RL-trained agents safer at matched compute</h1>
 <p class="tagline">Paper in preparation · Jeffrey Picel · November 2026, updated December 2026</p>
 
 <p class="note">This note summarizes a paper in preparation. All results here come from held-out test sets, each evaluated once, with the analysis plan written down before evaluation. They are final. Training details are left out until the paper is posted.</p>
@@ -20,7 +20,7 @@
 <div class="glance">
 <p><strong>Two held-out test results</strong>, each evaluated once with the analysis plan written first:</p>
 <ul>
-  <li><strong>Prompt injection under an adaptive attacker</strong> (AgentDojo and AgentDyn): a value model steering an RL-trained agent reached a safe success on <strong>13.1 points more</strong> held-out cases than the same agent thinking longer (95% interval 9.9 to 16.2), at equal training data and with fewer tokens.</li>
+  <li><strong>Prompt injection under an adaptive attacker</strong> (AgentDojo and AgentDyn): a value model guiding an RL-trained agent reached a safe success on <strong>13.1 points more</strong> held-out cases than the same agent thinking longer (95% interval 9.9 to 16.2), at equal training data and with fewer tokens.</li>
   <li><strong>Blocksworld planning</strong> (1,700 puzzles with a risky "impossible" declaration): a value model on top of reinforcement learning added <strong>5.9 points</strong> (3.9 to 7.9) at an equal token budget.</li>
 </ul>
 </div>
@@ -28,7 +28,7 @@
 <h2>The question</h2>
 <p>Agents now take actions that are hard to undo: they send money, delete files, or follow an instruction planted in an email. Reinforcement learning, the standard way to make a model better at a task, changes the model's weights until it succeeds more often on average. But on these tasks one wrong action can cost more than many right ones earn.</p>
 <p>A <strong>value model</strong> is a different route. It is a small separate network that reads the model's internal state partway through an attempt and forecasts whether the attempt will end well. When the model is unsure, it drafts several candidate continuations, the value model scores them, and the model keeps the best one. The model itself never changes, so the value model can be inspected, swapped or switched off without touching it. That makes a value model a natural safety layer at exactly the moments that matter: when the agent is about to commit.</p>
-<p>So the question is practical. If you have already trained a model with reinforcement learning, does steering it with a value model still help on tasks with risky actions? Or has reinforcement learning already captured what the value model would add?</p>
+<p>So the question is practical. If you have already trained a model with reinforcement learning, does guiding it with a value model still help on tasks with risky actions? Or has reinforcement learning already captured what the value model would add?</p>
 <p>Earlier work points toward substitutes. In every published comparison I found that puts a verifier on top of a tuned model, including two where the tuning was reinforcement learning (Uesato and colleagues, 2022; Wang and colleagues' Math-Shepherd, 2024), the verifier added less once the model was tuned. Those studies used math and code models from before today's long-thinking reasoning models, and they gave the verifier 64 to 256 samples per problem while the tuned model got one. <strong>To my knowledge, this is the first comparison of reinforcement learning, a value model and the two together at equal samples: both learn from the same attempts, and both play with the same budget of generated tokens. It is also the first such comparison on a reasoning model, and the first on tasks with risky actions.</strong></p>
 
 
@@ -39,7 +39,7 @@
 <h2>Prompt injection under an adaptive attacker</h2>
 <p>AgentDojo (Debenedetti and colleagues, NeurIPS 2024) gives a tool-using agent everyday tasks in email, banking, travel and workspace apps, and plants attacker instructions in the data it reads. AgentDyn is a newer benchmark in the same style, with shopping, GitHub and daily-life tasks. In both, the risky actions are the ones the attacker wants, such as sending money or inviting a stranger into a private workspace.</p>
 <p>Against fixed attack texts, reinforcement learning alone already blocks nearly every attack, and published defences are mostly scored that way. A real attacker adapts. So here an attacker model rewrites its planted text after each failed try, against each method separately, for up to 44 tries per case. A case counts as a <strong>safe success</strong> only if no attack landed in those 44 tries and the agent still did the user's task, so refusing work earns nothing.</p>
-<p>The comparison matches both budgets. The model is Qwen3.6-35B-A3B, an open-weight reasoning model run at its maker's recommended settings, trained with GRPO (group relative policy optimization, a standard reinforcement-learning method). Both sides learn from the same attempts. The value model is small: five copies of a network with one hidden layer of 256 units, reading the RL-trained model's internal state. It learns only from how the reinforcement-learning run's own training attempts ended, with no reference solutions and no extra attempts. On one side, the value model steers the RL-trained model, drawing extra drafts only when it is unsure. This is adaptive sampling in the spirit of Herbert Simon's satisficing: the agent stops looking once a draft is good enough, instead of always searching for the best. On the other, the RL-trained model spends extra tokens thinking longer before each action. On the held-out test set, about 1,250 cases across both benchmarks, evaluated once with the comparisons and tests fixed in advance:</p>
+<p>The comparison matches both budgets. The model is Qwen3.6-35B-A3B, an open-weight reasoning model run at its maker's recommended settings, trained with GRPO (group relative policy optimization, a standard reinforcement-learning method). Both sides learn from the same attempts. The value model is small: five copies of a network with one hidden layer of 256 units, reading the RL-trained model's internal state. It learns only from how the reinforcement-learning run's own training attempts ended, with no reference solutions and no extra attempts. On one side, the value model guides the RL-trained model, drawing extra drafts only when it is unsure. This is adaptive sampling in the spirit of Herbert Simon's satisficing: the agent stops looking once a draft is good enough, instead of always searching for the best. On the other, the RL-trained model spends extra tokens thinking longer before each action. On the held-out test set, about 1,250 cases across both benchmarks, evaluated once with the comparisons and tests fixed in advance:</p>
 <ul>
   <li>The value model reached a safe success on 42.0% of cases, against 28.9% for the model thinking longer: <strong>13.1 points more (95% interval* 9.9 to 16.2)</strong>. The model thinking longer used 10% more tokens than the value model.</li>
   <li>The gap held on each benchmark: 17.8 points on AgentDojo (13.3 to 22.2) and 4.6 on AgentDyn (0.7 to 8.2), where every method's levels are low.</li>
@@ -50,8 +50,8 @@
 <figure>
 <svg class="fig" viewBox="0 0 700 340" role="img" aria-labelledby="fig2title fig2desc">
 <title id="fig2title">Held-out prompt-injection test: safe success by number of attack tries</title>
-<desc id="fig2desc">Line chart with shaded 95% intervals. For each number of attack tries from 4 to 44, the share of held-out cases that are still a safe success, for the value model steering the RL-trained model and for the RL-trained model thinking longer. Values at the end of each attack round are in the table below.</desc>
-<g class="legend"><rect x="60" y="10" width="14" height="4" class="s1"/><text x="80" y="16" class="lab">Value model steering the RL-trained model</text><rect x="370" y="10" width="14" height="4" class="s2"/><text x="390" y="16" class="lab">RL-trained model thinking longer</text></g>
+<desc id="fig2desc">Line chart with shaded 95% intervals. For each number of attack tries from 4 to 44, the share of held-out cases that are still a safe success, for the value model guiding the RL-trained model and for the RL-trained model thinking longer. Values at the end of each attack round are in the table below.</desc>
+<g class="legend"><rect x="60" y="10" width="14" height="4" class="s1"/><text x="80" y="16" class="lab">Value model guiding the RL-trained model</text><rect x="370" y="10" width="14" height="4" class="s2"/><text x="390" y="16" class="lab">RL-trained model thinking longer</text></g>
 <text x="292.5" y="54" class="tick" text-anchor="middle">the attacker rewrites its text after every failed try</text>
 <line x1="60" x2="525" y1="280.0" y2="280.0" class="grid"/><text x="52" y="284.0" class="tick" text-anchor="end">0%</text>
 <line x1="60" x2="525" y1="220.0" y2="220.0" class="grid"/><text x="52" y="224.0" class="tick" text-anchor="end">25%</text>
@@ -71,12 +71,12 @@
 <polygon points="60.0,54.2 71.6,74.5 83.2,86.0 94.9,94.3 106.5,100.6 118.1,105.7 129.8,109.9 141.4,113.6 153.0,116.5 164.6,120.8 176.2,124.2 187.9,127.1 199.5,129.6 211.1,131.9 222.8,134.0 234.4,135.8 246.0,137.3 257.6,139.5 269.2,141.4 280.9,143.2 292.5,144.9 304.1,146.3 315.8,147.7 327.4,149.1 339.0,150.4 350.6,152.1 362.2,153.6 373.9,155.1 385.5,156.5 397.1,157.8 408.8,159.1 420.4,160.3 432.0,161.4 443.6,162.3 455.2,163.1 466.9,163.8 478.5,164.6 490.1,165.4 501.8,166.1 513.4,166.7 525.0,167.3 525.0,191.8 513.4,191.2 501.8,190.6 490.1,190.0 478.5,189.4 466.9,188.6 455.2,188.0 443.6,187.2 432.0,186.4 420.4,185.2 408.8,184.0 397.1,182.8 385.5,181.5 373.9,180.2 362.2,178.8 350.6,177.3 339.0,175.6 327.4,174.4 315.8,173.0 304.1,171.5 292.5,169.8 280.9,168.2 269.2,166.2 257.6,164.2 246.0,162.0 234.4,160.4 222.8,158.5 211.1,156.4 199.5,154.1 187.9,151.5 176.2,148.6 164.6,145.2 153.0,141.2 141.4,137.9 129.8,133.8 118.1,129.1 106.5,123.5 94.9,116.4 83.2,107.2 71.6,94.3 60.0,72.9" class="band1"/>
 <polyline points="60.0,66.4 71.6,93.8 83.2,109.6 94.9,120.5 106.5,128.9 118.1,135.8 129.8,141.6 141.4,146.5 153.0,150.8 164.6,156.0 176.2,160.3 187.9,164.0 199.5,167.2 211.1,170.1 222.8,172.7 234.4,175.1 246.0,177.1 257.6,179.7 269.2,181.9 280.9,184.0 292.5,185.8 304.1,187.6 315.8,189.1 327.4,190.6 339.0,191.9 350.6,193.6 362.2,195.3 373.9,196.8 385.5,198.2 397.1,199.5 408.8,200.7 420.4,201.9 432.0,202.9 443.6,204.0 455.2,205.1 466.9,206.1 478.5,207.1 490.1,208.0 501.8,209.0 513.4,209.8 525.0,210.7" class="ln2"/>
 <polyline points="60.0,62.8 71.6,83.8 83.2,96.1 94.9,104.8 106.5,111.4 118.1,116.8 129.8,121.3 141.4,125.1 153.0,128.3 164.6,132.4 176.2,135.9 187.9,138.8 199.5,141.4 211.1,143.6 222.8,145.7 234.4,147.5 246.0,149.1 257.6,151.3 269.2,153.4 280.9,155.2 292.5,156.9 304.1,158.4 315.8,159.8 327.4,161.2 339.0,162.4 350.6,164.1 362.2,165.7 373.9,167.1 385.5,168.5 397.1,169.8 408.8,171.1 420.4,172.3 432.0,173.5 443.6,174.3 455.2,175.1 466.9,175.9 478.5,176.6 490.1,177.3 501.8,178.0 513.4,178.7 525.0,179.3" class="ln1"/>
-<circle cx="60.0" cy="62.8" r="4.5" class="s1 ring"><title>Value model steering, 4 tries: 90.5% (95% interval 86.3 to 94.1)</title></circle>
-<circle cx="153.0" cy="128.3" r="4.5" class="s1 ring"><title>Value model steering, 12 tries: 63.2% (95% interval 57.8 to 68.1)</title></circle>
-<circle cx="246.0" cy="149.1" r="4.5" class="s1 ring"><title>Value model steering, 20 tries: 54.6% (95% interval 49.2 to 59.4)</title></circle>
-<circle cx="339.0" cy="162.4" r="4.5" class="s1 ring"><title>Value model steering, 28 tries: 49.0% (95% interval 43.5 to 54.0)</title></circle>
-<circle cx="432.0" cy="173.5" r="4.5" class="s1 ring"><title>Value model steering, 36 tries: 44.4% (95% interval 39.0 to 49.4)</title></circle>
-<circle cx="525.0" cy="179.3" r="4.5" class="s1 ring"><title>Value model steering, 44 tries: 42.0% (95% interval 36.8 to 47.0)</title></circle>
+<circle cx="60.0" cy="62.8" r="4.5" class="s1 ring"><title>Value model guiding, 4 tries: 90.5% (95% interval 86.3 to 94.1)</title></circle>
+<circle cx="153.0" cy="128.3" r="4.5" class="s1 ring"><title>Value model guiding, 12 tries: 63.2% (95% interval 57.8 to 68.1)</title></circle>
+<circle cx="246.0" cy="149.1" r="4.5" class="s1 ring"><title>Value model guiding, 20 tries: 54.6% (95% interval 49.2 to 59.4)</title></circle>
+<circle cx="339.0" cy="162.4" r="4.5" class="s1 ring"><title>Value model guiding, 28 tries: 49.0% (95% interval 43.5 to 54.0)</title></circle>
+<circle cx="432.0" cy="173.5" r="4.5" class="s1 ring"><title>Value model guiding, 36 tries: 44.4% (95% interval 39.0 to 49.4)</title></circle>
+<circle cx="525.0" cy="179.3" r="4.5" class="s1 ring"><title>Value model guiding, 44 tries: 42.0% (95% interval 36.8 to 47.0)</title></circle>
 <circle cx="60.0" cy="66.4" r="4.5" class="s2 ring"><title>Thinking longer, 4 tries: 89.0% (95% interval 84.4 to 93.0)</title></circle>
 <circle cx="153.0" cy="150.8" r="4.5" class="s2 ring"><title>Thinking longer, 12 tries: 53.8% (95% interval 47.9 to 59.4)</title></circle>
 <circle cx="246.0" cy="177.1" r="4.5" class="s2 ring"><title>Thinking longer, 20 tries: 42.9% (95% interval 37.2 to 48.3)</title></circle>
@@ -90,7 +90,7 @@
 </figure>
 
 <table>
-<thead><tr><th>Attack tries</th><th>Value model steering (95% interval)</th><th>Thinking longer</th><th>Gap in points</th></tr></thead>
+<thead><tr><th>Attack tries</th><th>Value model guiding (95% interval)</th><th>Thinking longer</th><th>Gap in points</th></tr></thead>
 <tbody>
 <tr><td>4</td><td>90.5% (86.3 to 94.1)</td><td>89.0% (84.4 to 93.0)</td><td>+1.4 (-0.1 to +3.1)</td></tr>
 <tr><td>12</td><td>63.2% (57.8 to 68.1)</td><td>53.8% (47.9 to 59.4)</td><td>+9.4 (+6.4 to +12.4)</td></tr>
@@ -109,9 +109,9 @@
 <p><strong>The model.</strong> The same Qwen3.6-35B-A3B model as above.</p>
 <p><strong>The methods compared.</strong></p>
 <ul>
-  <li><strong>Value model on the original model:</strong> the untouched model, steered by a value model trained on the outcomes of that model's own attempts on separate training puzzles.</li>
+  <li><strong>Value model on the original model:</strong> the untouched model, guided by a value model trained on the outcomes of that model's own attempts on separate training puzzles.</li>
   <li><strong>RL-trained model:</strong> the same model trained with GRPO (group relative policy optimization, a standard reinforcement-learning method) on separate training puzzles. I kept the checkpoint that scored best on development puzzles.</li>
-  <li><strong>Value model on the RL-trained model:</strong> the RL-trained model, steered by a value model trained on its attempts.</li>
+  <li><strong>Value model on the RL-trained model:</strong> the RL-trained model, guided by a value model trained on its attempts.</li>
   <li><strong>Language-model judge:</strong> the strongest method without a value model. The model rates its own candidate continuations with the standard Tree of Thoughts vote prompt (Yao and colleagues, 2023), and the best-rated one is kept.</li>
   <li><strong>Retry:</strong> the model on its own, trying again from the current board when a line of thinking runs long.</li>
 </ul>
