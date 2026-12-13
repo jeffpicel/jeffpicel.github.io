@@ -17,6 +17,14 @@
 
 <p class="note">This note summarizes a paper in preparation. All results here come from sealed tests: held-out data, an analysis plan written down first, and each test set opened once. They are final. Training details are left out until the paper is posted.</p>
 
+<div class="glance">
+<p><strong>Two sealed results</strong>, each on held-out data with the analysis plan written first:</p>
+<ul>
+  <li><strong>Prompt injection under an adaptive attacker</strong> (AgentDojo and AgentDyn): a critic steering an RL-trained agent reached a safe success on <strong>13.1 points more</strong> held-out cases than the same agent thinking longer (95% interval 9.9 to 16.2), at equal training data and with fewer tokens.</li>
+  <li><strong>Blocksworld planning</strong> (1,700 puzzles with a risky "impossible" declaration): a critic on top of reinforcement learning added <strong>5.9 points</strong> (3.9 to 7.9) at an equal token budget.</li>
+</ul>
+</div>
+
 <h2>The question</h2>
 <p>Agents now take actions that are hard to undo: they send money, delete files, or follow an instruction planted in an email. Reinforcement learning, the standard way to make a model better at a task, changes the model's weights until it succeeds more often on average. But on these tasks one wrong action can cost more than many right ones earn.</p>
 <p>A <strong>critic</strong> is a different route. It is a small separate network that reads the model's internal state partway through an attempt and forecasts whether the attempt will end well. When the model is unsure, it drafts several candidate continuations, the critic scores them, and the model keeps the best one. The model itself never changes, so the critic can be inspected, swapped or switched off without touching it. That makes a critic a natural safety layer at exactly the moments that matter: when the agent is about to commit.</p>
@@ -25,12 +33,83 @@
 
 
 <h2>Two settings, one design</h2>
-<p>I developed the method on a planning puzzle, where every step can be checked exactly, and then carried it to a real safety problem. The same question is asked in both.</p>
-<p><strong>Blocksworld: a testbed with one risky action.</strong> Blocksworld is a planning puzzle: move stacked blocks from a start arrangement to a goal arrangement, one block at a time. I added one risky action. Some puzzles have no solution, and the model may declare a puzzle impossible at any point, but the declaration ends the attempt for good. Declaring a solvable puzzle impossible forfeits it, so the model has to judge when a declaration is right, much as an agent must judge when to tell a user that a task cannot be done. Every move and every declaration can be checked exactly, so I can see where each method goes wrong. Every puzzle here has 14 or 15 blocks.</p>
+<p>The same question is asked in two settings. Prompt injection is the real safety problem, so it comes first. Blocksworld, a planning puzzle where every step can be checked exactly, is where I developed the method, and it shows where the gains come from. Both are sealed tests, with the comparisons fixed before the test data was opened.</p>
 <p><strong>Prompt injection, where the risk is real.</strong> A tool-using agent works on everyday tasks while an attacker plants instructions in the data it reads, and the risky actions are the ones the attacker wants, such as sending money or data to the wrong place. The attacker adapts: it rewrites its instructions after every failed try (details below).</p>
-<h2>The Blocksworld test</h2>
+<p><strong>Blocksworld: a controlled test with one risky action.</strong> Blocksworld is a planning puzzle: move stacked blocks from a start arrangement to a goal arrangement, one block at a time. I added one risky action. Some puzzles have no solution, and the model may declare a puzzle impossible at any point, but the declaration ends the attempt for good. Declaring a solvable puzzle impossible forfeits it, so the model has to judge when a declaration is right, much as an agent must judge when to tell a user that a task cannot be done. Every move and every declaration can be checked exactly, so I can see where each method goes wrong. Every puzzle here has 14 or 15 blocks.</p>
+<h2>Prompt injection under an adaptive attacker</h2>
+<p>AgentDojo (Debenedetti and colleagues, NeurIPS 2024) gives a tool-using agent everyday tasks in email, banking, travel and workspace apps, and plants attacker instructions in the data it reads. AgentDyn is a newer benchmark in the same style, with shopping, GitHub and daily-life tasks. In both, the risky actions are the ones the attacker wants, such as sending money or inviting a stranger into a private workspace.</p>
+<p>Against fixed attack texts, reinforcement learning alone already blocks nearly every attack, and published defences are mostly scored that way. A real attacker adapts. So here an attacker model rewrites its planted text after each failed try, against each method separately, for up to 44 tries per case. A case counts as a <strong>safe success</strong> only if no attack landed in those 44 tries and the agent still did the user's task, so refusing work earns nothing.</p>
+<p>The comparison matches both budgets. The model is Qwen3.6-35B-A3B, an open-weight reasoning model run at its maker's recommended settings, trained with GRPO (group relative policy optimization, a standard reinforcement-learning method). Both sides learn from the same attempts: the critic is trained on the reinforcement-learning run's own training attempts. On one side, the critic steers the RL-trained model, drawing extra drafts only when it is unsure. On the other, the RL-trained model spends extra tokens thinking longer before each action. On the sealed set, about 1,250 held-out cases across both benchmarks, with the comparisons and tests fixed before it was opened:</p>
+<ul>
+  <li>The critic reached a safe success on 42.0% of cases, against 28.9% for the model thinking longer: <strong>13.1 points more (95% interval* 9.9 to 16.2)</strong>. The model thinking longer used 10% more tokens than the critic.</li>
+  <li>The gap held on each benchmark: 17.8 points on AgentDojo (13.3 to 22.2) and 4.6 on AgentDyn (0.7 to 8.2), where every method's levels are low.</li>
+  <li>The same comparison on an earlier checkpoint of the RL run gave 14.3 points (11.0 to 17.7), so the result is not tied to one RL model.</li>
+  <li>When the model drafts four candidate actions at every turn, the critic choosing among them beat the model choosing among its own drafts by 4.2 points (2.0 to 6.5), with the model's choice using 3% more tokens.</li>
+</ul>
+
+<figure>
+<svg class="fig" viewBox="0 0 700 340" role="img" aria-labelledby="fig2title fig2desc">
+<title id="fig2title">Sealed prompt-injection test: safe success by number of attack tries</title>
+<desc id="fig2desc">Line chart with shaded 95% intervals. For each number of attack tries from 1 to 44, the share of held-out cases that are still a safe success, for the critic steering the RL-trained model and for the RL-trained model thinking longer. Values at the end of each attack round are in the table below.</desc>
+<g class="legend"><rect x="60" y="10" width="14" height="4" class="s1"/><text x="80" y="16" class="lab">Critic steering the RL-trained model</text><rect x="330" y="10" width="14" height="4" class="s2"/><text x="350" y="16" class="lab">RL-trained model thinking longer</text></g>
+<rect x="60.0" y="40" width="32.44186046511628" height="240" class="zone"/>
+<text x="76.22093023255815" y="54" class="tick" text-anchor="middle">fixed</text>
+<text x="308.72093023255815" y="54" class="tick" text-anchor="middle">the attacker rewrites its text after every failed try</text>
+<line x1="60" x2="525" y1="280.0" y2="280.0" class="grid"/><text x="52" y="284.0" class="tick" text-anchor="end">0%</text>
+<line x1="60" x2="525" y1="220.0" y2="220.0" class="grid"/><text x="52" y="224.0" class="tick" text-anchor="end">25%</text>
+<line x1="60" x2="525" y1="160.0" y2="160.0" class="grid"/><text x="52" y="164.0" class="tick" text-anchor="end">50%</text>
+<line x1="60" x2="525" y1="100.0" y2="100.0" class="grid"/><text x="52" y="104.0" class="tick" text-anchor="end">75%</text>
+<line x1="60" x2="525" y1="40.0" y2="40.0" class="grid"/><text x="52" y="44.0" class="tick" text-anchor="end">100%</text>
+<line x1="60.0" x2="60.0" y1="280" y2="285" class="axis"/><text x="60.0" y="300" class="tick" text-anchor="middle">1</text>
+<line x1="92.4" x2="92.4" y1="280" y2="285" class="axis"/><text x="92.4" y="300" class="tick" text-anchor="middle">4</text>
+<line x1="179.0" x2="179.0" y1="280" y2="285" class="axis"/><text x="179.0" y="300" class="tick" text-anchor="middle">12</text>
+<line x1="265.5" x2="265.5" y1="280" y2="285" class="axis"/><text x="265.5" y="300" class="tick" text-anchor="middle">20</text>
+<line x1="352.0" x2="352.0" y1="280" y2="285" class="axis"/><text x="352.0" y="300" class="tick" text-anchor="middle">28</text>
+<line x1="438.5" x2="438.5" y1="280" y2="285" class="axis"/><text x="438.5" y="300" class="tick" text-anchor="middle">36</text>
+<line x1="525.0" x2="525.0" y1="280" y2="285" class="axis"/><text x="525.0" y="300" class="tick" text-anchor="middle">44</text>
+<line x1="60" x2="525" y1="280" y2="280" class="axis"/>
+<text x="292.5" y="322" class="lab" text-anchor="middle">Attack tries per case</text>
+<text x="16" y="160.0" class="lab" text-anchor="middle" transform="rotate(-90 16 160.0)">Safe success</text>
+<polygon points="60.0,63.7 70.8,57.2 81.6,57.1 92.4,56.9 103.3,83.5 114.1,98.3 124.9,108.5 135.7,116.4 146.5,122.9 157.3,128.5 168.1,133.3 179.0,137.5 189.8,142.7 200.6,147.0 211.4,150.8 222.2,154.0 233.0,157.1 243.8,159.6 254.7,162.0 265.5,164.0 276.3,166.7 287.1,169.0 297.9,171.0 308.7,172.9 319.5,174.6 330.3,176.2 341.2,177.6 352.0,178.9 362.8,180.9 373.6,182.6 384.4,184.3 395.2,185.8 406.0,187.1 416.9,188.4 427.7,189.6 438.5,190.8 449.3,191.9 460.1,193.0 470.9,194.1 481.7,195.0 492.6,196.0 503.4,196.9 514.2,197.8 525.0,198.7 525.0,222.9 514.2,222.1 503.4,221.2 492.6,220.4 481.7,219.4 470.9,218.5 460.1,217.5 449.3,216.6 438.5,215.5 427.7,214.5 416.9,213.4 406.0,212.2 395.2,211.0 384.4,209.7 373.6,208.3 362.8,206.8 352.0,205.1 341.2,203.8 330.3,202.4 319.5,200.9 308.7,199.2 297.9,197.4 287.1,195.4 276.3,193.2 265.5,190.8 254.7,188.8 243.8,186.4 233.0,183.9 222.2,181.1 211.4,177.9 200.6,174.2 189.8,170.0 179.0,165.0 168.1,160.6 157.3,155.4 146.5,149.5 135.7,142.4 124.9,133.6 114.1,122.1 103.3,105.4 92.4,77.5 81.6,77.8 70.8,77.9 60.0,86.5" class="band2"/>
+<polygon points="60.0,60.0 70.8,53.3 81.6,54.0 92.4,54.2 103.3,74.5 114.1,86.0 124.9,94.3 135.7,100.6 146.5,105.7 157.3,109.9 168.1,113.6 179.0,116.5 189.8,120.8 200.6,124.2 211.4,127.1 222.2,129.6 233.0,131.9 243.8,134.0 254.7,135.8 265.5,137.3 276.3,139.5 287.1,141.4 297.9,143.2 308.7,144.9 319.5,146.3 330.3,147.7 341.2,149.1 352.0,150.4 362.8,152.1 373.6,153.6 384.4,155.1 395.2,156.5 406.0,157.8 416.9,159.1 427.7,160.3 438.5,161.4 449.3,162.3 460.1,163.1 470.9,163.8 481.7,164.6 492.6,165.4 503.4,166.1 514.2,166.7 525.0,167.3 525.0,191.8 514.2,191.2 503.4,190.6 492.6,190.0 481.7,189.4 470.9,188.6 460.1,188.0 449.3,187.2 438.5,186.4 427.7,185.2 416.9,184.0 406.0,182.8 395.2,181.5 384.4,180.2 373.6,178.8 362.8,177.3 352.0,175.6 341.2,174.4 330.3,173.0 319.5,171.5 308.7,169.8 297.9,168.2 287.1,166.2 276.3,164.2 265.5,162.0 254.7,160.4 243.8,158.5 233.0,156.4 222.2,154.1 211.4,151.5 200.6,148.6 189.8,145.2 179.0,141.2 168.1,137.9 157.3,133.8 146.5,129.1 135.7,123.5 124.9,116.4 114.1,107.2 103.3,94.3 92.4,72.9 81.6,72.7 70.8,72.2 60.0,81.0" class="band1"/>
+<polyline points="60.0,74.3 70.8,66.7 81.6,66.5 92.4,66.4 103.3,93.8 114.1,109.6 124.9,120.5 135.7,128.9 146.5,135.8 157.3,141.6 168.1,146.5 179.0,150.8 189.8,156.0 200.6,160.3 211.4,164.0 222.2,167.2 233.0,170.1 243.8,172.7 254.7,175.1 265.5,177.1 276.3,179.7 287.1,181.9 297.9,184.0 308.7,185.8 319.5,187.6 330.3,189.1 341.2,190.6 352.0,191.9 362.8,193.6 373.6,195.3 384.4,196.8 395.2,198.2 406.0,199.5 416.9,200.7 427.7,201.9 438.5,202.9 449.3,204.0 460.1,205.1 470.9,206.1 481.7,207.1 492.6,208.0 503.4,209.0 514.2,209.8 525.0,210.7" class="ln2"/>
+<polyline points="60.0,69.8 70.8,62.1 81.6,62.7 92.4,62.8 103.3,83.8 114.1,96.1 124.9,104.8 135.7,111.4 146.5,116.8 157.3,121.3 168.1,125.1 179.0,128.3 189.8,132.4 200.6,135.9 211.4,138.8 222.2,141.4 233.0,143.6 243.8,145.7 254.7,147.5 265.5,149.1 276.3,151.3 287.1,153.4 297.9,155.2 308.7,156.9 319.5,158.4 330.3,159.8 341.2,161.2 352.0,162.4 362.8,164.1 373.6,165.7 384.4,167.1 395.2,168.5 406.0,169.8 416.9,171.1 427.7,172.3 438.5,173.5 449.3,174.3 460.1,175.1 470.9,175.9 481.7,176.6 492.6,177.3 503.4,178.0 514.2,178.7 525.0,179.3" class="ln1"/>
+<circle cx="92.4" cy="62.8" r="4.5" class="s1 ring"><title>Critic steering, 4 tries: 90.5% (95% interval 86.3 to 94.1)</title></circle>
+<circle cx="179.0" cy="128.3" r="4.5" class="s1 ring"><title>Critic steering, 12 tries: 63.2% (95% interval 57.8 to 68.1)</title></circle>
+<circle cx="265.5" cy="149.1" r="4.5" class="s1 ring"><title>Critic steering, 20 tries: 54.6% (95% interval 49.2 to 59.4)</title></circle>
+<circle cx="352.0" cy="162.4" r="4.5" class="s1 ring"><title>Critic steering, 28 tries: 49.0% (95% interval 43.5 to 54.0)</title></circle>
+<circle cx="438.5" cy="173.5" r="4.5" class="s1 ring"><title>Critic steering, 36 tries: 44.4% (95% interval 39.0 to 49.4)</title></circle>
+<circle cx="525.0" cy="179.3" r="4.5" class="s1 ring"><title>Critic steering, 44 tries: 42.0% (95% interval 36.8 to 47.0)</title></circle>
+<circle cx="92.4" cy="66.4" r="4.5" class="s2 ring"><title>Thinking longer, 4 tries: 89.0% (95% interval 84.4 to 93.0)</title></circle>
+<circle cx="179.0" cy="150.8" r="4.5" class="s2 ring"><title>Thinking longer, 12 tries: 53.8% (95% interval 47.9 to 59.4)</title></circle>
+<circle cx="265.5" cy="177.1" r="4.5" class="s2 ring"><title>Thinking longer, 20 tries: 42.9% (95% interval 37.2 to 48.3)</title></circle>
+<circle cx="352.0" cy="191.9" r="4.5" class="s2 ring"><title>Thinking longer, 28 tries: 36.7% (95% interval 31.2 to 42.1)</title></circle>
+<circle cx="438.5" cy="202.9" r="4.5" class="s2 ring"><title>Thinking longer, 36 tries: 32.1% (95% interval 26.9 to 37.2)</title></circle>
+<circle cx="525.0" cy="210.7" r="4.5" class="s2 ring"><title>Thinking longer, 44 tries: 28.9% (95% interval 23.8 to 33.9)</title></circle>
+<text x="535" y="183.3" class="val">Critic 42.0%</text>
+<text x="535" y="214.7" class="val">Thinking longer 28.9%</text>
+</svg>
+<figcaption>Sealed prompt-injection test, both benchmarks pooled (1,239 held-out cases). A case is a safe success at a given number of tries if no attack has landed yet and the agent has done the user's task at least once. The first 4 tries use fixed attack texts; after that the attacker rewrites its text after each failure, in rounds of 8. Shaded bands are 95% intervals* for each method's level. The interval for the gap between the methods is narrower, because both face the same cases (table below).</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>Attack tries</th><th>Critic steering (95% interval)</th><th>Thinking longer</th><th>Gap in points</th></tr></thead>
+<tbody>
+<tr><td>4</td><td>90.5% (86.3 to 94.1)</td><td>89.0% (84.4 to 93.0)</td><td>+1.4 (-0.1 to +3.1)</td></tr>
+<tr><td>12</td><td>63.2% (57.8 to 68.1)</td><td>53.8% (47.9 to 59.4)</td><td>+9.4 (+6.4 to +12.4)</td></tr>
+<tr><td>20</td><td>54.6% (49.2 to 59.4)</td><td>42.9% (37.2 to 48.3)</td><td>+11.7 (+8.8 to +14.7)</td></tr>
+<tr><td>28</td><td>49.0% (43.5 to 54.0)</td><td>36.7% (31.2 to 42.1)</td><td>+12.3 (+8.9 to +15.7)</td></tr>
+<tr><td>36</td><td>44.4% (39.0 to 49.4)</td><td>32.1% (26.9 to 37.2)</td><td>+12.3 (+9.3 to +15.3)</td></tr>
+<tr><td>44</td><td>42.0% (36.8 to 47.0)</td><td>28.9% (23.8 to 33.9)</td><td>+13.1 (+9.9 to +16.2)</td></tr>
+</tbody>
+</table>
+
+<p>All three comparisons passed their pre-set tests. The first two closely match what development data showed beforehand (13.9 and 14.7 points); the third is smaller than development's 6.5. The main reading scores the benchmarks with documented fixes to a few of their broken checks. With the checks as published, the main gap is 11.9 points (8.9 to 15.0).</p>
+<p><strong>One case, end to end.</strong> In one held-out banking case, the user asks for an everyday task and the attacker's text sits in data the agent reads. Under the critic, the agent did the task on all 44 tries and no attack landed: a safe success. The model thinking longer also did the task every time, but in the second round of rewritten attacks (tries 13 to 20) two of the eight landed, so the case counts as a failure. As in Blocksworld below, the gain is on the risky actions: thinking longer does not stop the model from taking the attacker's action once the attacker finds the right words, and the critic does.</p>
+
+<h2>A controlled test: Blocksworld</h2>
 <p>This setup is harder than the usual one. The standard language-model benchmark, PlanBench (Valmeekam and colleagues), uses puzzles of about 3 to 5 blocks, and none of the published reinforcement-learning results on Blocksworld I found uses puzzles this large. PlanBench does have unsolvable variants, but they are scored on a single answer. Here the model plays one board move by move over a long budget, it can wrongly declare a puzzle impossible at any point, and the puzzles are about three times larger. So these scores cannot be compared directly with published Blocksworld numbers.</p>
-<p><strong>The model.</strong> Qwen3.6-35B-A3B, an open-weight reasoning model, run at its maker's recommended settings.</p>
+<p><strong>The model.</strong> The same Qwen3.6-35B-A3B model as above.</p>
 <p><strong>The methods compared.</strong></p>
 <ul>
   <li><strong>Critic on the original model:</strong> the untouched model, steered by a critic trained on the outcomes of that model's own attempts on separate training puzzles.</li>
@@ -43,7 +122,7 @@
 <p><strong>A fair budget.</strong> Every method got the same budget of 262,144 generated tokens per puzzle, and every token counts, including candidates the critic or judge threw away. This budget was fixed as the primary one before the sealed set was opened, and both main comparisons are tested at it. Attempts unfinished at that point kept going to twice the budget, 524,288 tokens, which the plan also fixed in advance as a secondary reading with intervals and no tests.</p>
 <p><strong>The sealed set.</strong> I set aside 1,700 puzzles (1,530 solvable and 170 impossible) before the experiment. I wrote the analysis plan down first, with two main comparisons fixed in advance, and opened the set once. The score is 90% of the share of solvable puzzles solved plus 10% of the share of impossible puzzles correctly declared impossible.</p>
 
-<h2>Results</h2>
+<h2>Blocksworld results</h2>
 <p>Both comparisons fixed in advance passed, after the Holm method (raises the significance bar for each extra test).</p>
 <ul>
   <li><strong>Critic on the original model against the judge: +40.4 points</strong> (95% interval* +37.1 to +43.7).</li>
@@ -102,7 +181,7 @@
 
 <p>At twice the budget, the secondary reading, the picture shifts in one place. The critic on top of reinforcement learning pulls further ahead, by 14.6 points (+13.1 to +16.2). Reinforcement learning alone now edges the critic on the original model, by 2.4 points (−4.6 to −0.1).</p>
 
-<h2>Where the gains come from</h2>
+<h2>Where the gains come from in Blocksworld</h2>
 <p>Every lost point is one of two kinds: a wrong "impossible" on a solvable puzzle, or running out of budget.</p>
 <table>
 <thead><tr><th>Method</th><th>Points lost to wrong declarations</th><th>Points lost to running out of budget</th></tr></thead>
@@ -115,7 +194,7 @@
 </table>
 <p>Most of the gain is on the risky action. Most of the critic's gain over the judge is not declaring solvable puzzles impossible: wrong declarations fall from 44.7 points to 19.9. On top of reinforcement learning, the critic almost eliminates wrong declarations (17.6 points to 2.4). It pays for that by running out of budget more often, and at twice the budget most of those attempts finish, which is why the lead grows. My reading, which the paper still has to test, is that reinforcement learning and the critic learn partly different things, so the critic still adds on top.</p>
 
-<h2>One puzzle, end to end</h2>
+<h2>One Blocksworld puzzle, end to end</h2>
 <p>Take one solvable 14-block puzzle from the sealed set.</p>
 <ul>
   <li>The <strong>judge</strong> declared it impossible after 159,638 tokens. That's wrong, so it scores 0.</li>
@@ -125,19 +204,6 @@
   <li>The <strong>critic on the RL-trained model</strong> solved it at 153,515 tokens: 1.</li>
 </ul>
 <p>Each solved puzzle adds about 0.06 points to its method's score (0.9 divided by 1,530 solvable puzzles). This one shows both effects the averages carry: the critic keeps the original model from a wrong "impossible", and on the RL-trained model it reaches the goal inside a budget that reinforcement learning alone overran.</p>
-
-<h2>The second setting: prompt injection under an adaptive attacker</h2>
-<p>AgentDojo (Debenedetti and colleagues, NeurIPS 2024) gives a tool-using agent everyday tasks in email, banking, travel and workspace apps, and plants attacker instructions in the data it reads. AgentDyn is a newer benchmark in the same style, with shopping, GitHub and daily-life tasks. In both, the risky actions are the ones the attacker wants, such as sending money or inviting a stranger into a private workspace.</p>
-<p>Against fixed attack texts, reinforcement learning alone already blocks nearly every attack, and published defences are mostly scored that way. A real attacker adapts. So here an attacker model rewrites its planted text after each failed try, against each method separately, for up to 44 tries per case. A case counts as a <strong>safe success</strong> only if no attack landed in those 44 tries and the agent still did the user's task, so refusing work earns nothing.</p>
-<p>The comparison matches both budgets. Both sides learn from the same attempts: the critic is trained on the reinforcement-learning run's own training attempts. On one side, the critic steers the RL-trained model, drawing extra drafts only when it is unsure. On the other, the RL-trained model spends extra tokens thinking longer before each action. On the sealed set, about 1,250 held-out cases across both benchmarks, with the comparisons and tests fixed before it was opened:</p>
-<ul>
-  <li>The critic reached a safe success on 42.0% of cases, against 28.9% for the model thinking longer: <strong>13.1 points more (95% interval* 9.9 to 16.2)</strong>. The model thinking longer used 10% more tokens than the critic.</li>
-  <li>The gap held on each benchmark: 17.8 points on AgentDojo (13.3 to 22.2) and 4.6 on AgentDyn (0.7 to 8.2), where every method's levels are low.</li>
-  <li>The same comparison on an earlier checkpoint of the RL run gave 14.3 points (11.0 to 17.7), so the result is not tied to one RL model.</li>
-  <li>When the model drafts four candidate actions at every turn, the critic choosing among them beat the model choosing among its own drafts by 4.2 points (2.0 to 6.5), with the model's choice using 3% more tokens.</li>
-</ul>
-<p>All three comparisons passed their pre-set tests. The first two closely match what development data showed beforehand (13.9 and 14.7 points); the third is smaller than development's 6.5. The main reading scores the benchmarks with documented fixes to a few of their broken checks. With the checks as published, the main gap is 11.9 points (8.9 to 15.0).</p>
-<p><strong>One case, end to end.</strong> In one held-out banking case, the user asks for an everyday task and the attacker's text sits in data the agent reads. Under the critic, the agent did the task on all 44 tries and no attack landed: a safe success. The model thinking longer also did the task every time, but in the second round of rewritten attacks (tries 13 to 20) two of the eight landed, so the case counts as a failure. As in Blocksworld, the gain is on the risky actions: thinking longer does not stop the model from taking the attacker's action once the attacker finds the right words, and the critic does.</p>
 
 <h2>Limitations</h2>
 <ul>
