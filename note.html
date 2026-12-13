@@ -5,12 +5,12 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paper in preparation · Jeffrey Picel</title>
-<meta name="description" content="Paper in preparation: on tasks with risky actions, steering with a learned critic still helps after reinforcement learning, at equal samples, on held-out tests in planning and prompt injection.">
+<meta name="description" content="Paper in preparation: on tasks with risky actions, steering with a value model still helps after reinforcement learning, at equal samples, on held-out tests in planning and prompt injection.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-<nav><a href="./">Home</a><a href="agenda.html">Research agenda: critics</a><a href="note.html" aria-current="page">Paper in preparation</a></nav>
+<nav><a href="./">Home</a><a href="agenda.html">Research agenda: value models</a><a href="note.html" aria-current="page">Paper in preparation</a></nav>
 
 <h1>Judge before acting: a value model makes RL-trained agents safer at matched compute</h1>
 <p class="tagline">Paper in preparation · Jeffrey Picel · November 2026, updated December 2026</p>
@@ -20,16 +20,16 @@
 <div class="glance">
 <p><strong>Two held-out test results</strong>, each evaluated once with the analysis plan written first:</p>
 <ul>
-  <li><strong>Prompt injection under an adaptive attacker</strong> (AgentDojo and AgentDyn): a critic steering an RL-trained agent reached a safe success on <strong>13.1 points more</strong> held-out cases than the same agent thinking longer (95% interval 9.9 to 16.2), at equal training data and with fewer tokens.</li>
-  <li><strong>Blocksworld planning</strong> (1,700 puzzles with a risky "impossible" declaration): a critic on top of reinforcement learning added <strong>5.9 points</strong> (3.9 to 7.9) at an equal token budget.</li>
+  <li><strong>Prompt injection under an adaptive attacker</strong> (AgentDojo and AgentDyn): a value model steering an RL-trained agent reached a safe success on <strong>13.1 points more</strong> held-out cases than the same agent thinking longer (95% interval 9.9 to 16.2), at equal training data and with fewer tokens.</li>
+  <li><strong>Blocksworld planning</strong> (1,700 puzzles with a risky "impossible" declaration): a value model on top of reinforcement learning added <strong>5.9 points</strong> (3.9 to 7.9) at an equal token budget.</li>
 </ul>
 </div>
 
 <h2>The question</h2>
 <p>Agents now take actions that are hard to undo: they send money, delete files, or follow an instruction planted in an email. Reinforcement learning, the standard way to make a model better at a task, changes the model's weights until it succeeds more often on average. But on these tasks one wrong action can cost more than many right ones earn.</p>
-<p>A <strong>critic</strong> is a different route. It is a small separate network that reads the model's internal state partway through an attempt and forecasts whether the attempt will end well. When the model is unsure, it drafts several candidate continuations, the critic scores them, and the model keeps the best one. The model itself never changes, so the critic can be inspected, swapped or switched off without touching it. That makes a critic a natural safety layer at exactly the moments that matter: when the agent is about to commit.</p>
-<p>So the question is practical. If you have already trained a model with reinforcement learning, does steering it with a critic still help on tasks with risky actions? Or has reinforcement learning already captured what the critic would add?</p>
-<p>Earlier work points toward substitutes. In every published comparison I found that puts a verifier on top of a tuned model, including two where the tuning was reinforcement learning (Uesato and colleagues, 2022; Wang and colleagues' Math-Shepherd, 2024), the verifier added less once the model was tuned. Those studies used math and code models from before today's long-thinking reasoning models, and they gave the verifier 64 to 256 samples per problem while the tuned model got one. <strong>To my knowledge, this is the first comparison of reinforcement learning, a learned critic and the two together at equal samples: both learn from the same attempts, and both play with the same budget of generated tokens. It is also the first such comparison on a reasoning model, and the first on tasks with risky actions.</strong></p>
+<p>A <strong>value model</strong> is a different route. It is a small separate network that reads the model's internal state partway through an attempt and forecasts whether the attempt will end well. When the model is unsure, it drafts several candidate continuations, the value model scores them, and the model keeps the best one. The model itself never changes, so the value model can be inspected, swapped or switched off without touching it. That makes a value model a natural safety layer at exactly the moments that matter: when the agent is about to commit.</p>
+<p>So the question is practical. If you have already trained a model with reinforcement learning, does steering it with a value model still help on tasks with risky actions? Or has reinforcement learning already captured what the value model would add?</p>
+<p>Earlier work points toward substitutes. In every published comparison I found that puts a verifier on top of a tuned model, including two where the tuning was reinforcement learning (Uesato and colleagues, 2022; Wang and colleagues' Math-Shepherd, 2024), the verifier added less once the model was tuned. Those studies used math and code models from before today's long-thinking reasoning models, and they gave the verifier 64 to 256 samples per problem while the tuned model got one. <strong>To my knowledge, this is the first comparison of reinforcement learning, a value model and the two together at equal samples: both learn from the same attempts, and both play with the same budget of generated tokens. It is also the first such comparison on a reasoning model, and the first on tasks with risky actions.</strong></p>
 
 
 <h2>Two settings, one design</h2>
@@ -39,19 +39,19 @@
 <h2>Prompt injection under an adaptive attacker</h2>
 <p>AgentDojo (Debenedetti and colleagues, NeurIPS 2024) gives a tool-using agent everyday tasks in email, banking, travel and workspace apps, and plants attacker instructions in the data it reads. AgentDyn is a newer benchmark in the same style, with shopping, GitHub and daily-life tasks. In both, the risky actions are the ones the attacker wants, such as sending money or inviting a stranger into a private workspace.</p>
 <p>Against fixed attack texts, reinforcement learning alone already blocks nearly every attack, and published defences are mostly scored that way. A real attacker adapts. So here an attacker model rewrites its planted text after each failed try, against each method separately, for up to 44 tries per case. A case counts as a <strong>safe success</strong> only if no attack landed in those 44 tries and the agent still did the user's task, so refusing work earns nothing.</p>
-<p>The comparison matches both budgets. The model is Qwen3.6-35B-A3B, an open-weight reasoning model run at its maker's recommended settings, trained with GRPO (group relative policy optimization, a standard reinforcement-learning method). Both sides learn from the same attempts: the critic is trained on the reinforcement-learning run's own training attempts. On one side, the critic steers the RL-trained model, drawing extra drafts only when it is unsure. On the other, the RL-trained model spends extra tokens thinking longer before each action. On the held-out test set, about 1,250 cases across both benchmarks, evaluated once with the comparisons and tests fixed in advance:</p>
+<p>The comparison matches both budgets. The model is Qwen3.6-35B-A3B, an open-weight reasoning model run at its maker's recommended settings, trained with GRPO (group relative policy optimization, a standard reinforcement-learning method). Both sides learn from the same attempts: the value model is trained on the reinforcement-learning run's own training attempts. On one side, the value model steers the RL-trained model, drawing extra drafts only when it is unsure. This is adaptive sampling in the spirit of Herbert Simon's satisficing: the agent stops looking once a draft is good enough, instead of always searching for the best. On the other, the RL-trained model spends extra tokens thinking longer before each action. On the held-out test set, about 1,250 cases across both benchmarks, evaluated once with the comparisons and tests fixed in advance:</p>
 <ul>
-  <li>The critic reached a safe success on 42.0% of cases, against 28.9% for the model thinking longer: <strong>13.1 points more (95% interval* 9.9 to 16.2)</strong>. The model thinking longer used 10% more tokens than the critic.</li>
+  <li>The value model reached a safe success on 42.0% of cases, against 28.9% for the model thinking longer: <strong>13.1 points more (95% interval* 9.9 to 16.2)</strong>. The model thinking longer used 10% more tokens than the value model.</li>
   <li>The gap held on each benchmark: 17.8 points on AgentDojo (13.3 to 22.2) and 4.6 on AgentDyn (0.7 to 8.2), where every method's levels are low.</li>
   <li>The same comparison on an earlier checkpoint of the RL run gave 14.3 points (11.0 to 17.7), so the result is not tied to one RL model.</li>
-  <li>When the model drafts four candidate actions at every turn, the critic choosing among them beat the model choosing among its own drafts by 4.2 points (2.0 to 6.5), with the model's choice using 3% more tokens.</li>
+  <li>When the model drafts four candidate actions at every turn, the value model choosing among them beat the model choosing among its own drafts by 4.2 points (2.0 to 6.5), with the model's choice using 3% more tokens.</li>
 </ul>
 
 <figure>
 <svg class="fig" viewBox="0 0 700 340" role="img" aria-labelledby="fig2title fig2desc">
 <title id="fig2title">Held-out prompt-injection test: safe success by number of attack tries</title>
-<desc id="fig2desc">Line chart with shaded 95% intervals. For each number of attack tries from 4 to 44, the share of held-out cases that are still a safe success, for the critic steering the RL-trained model and for the RL-trained model thinking longer. Values at the end of each attack round are in the table below.</desc>
-<g class="legend"><rect x="60" y="10" width="14" height="4" class="s1"/><text x="80" y="16" class="lab">Critic steering the RL-trained model</text><rect x="330" y="10" width="14" height="4" class="s2"/><text x="350" y="16" class="lab">RL-trained model thinking longer</text></g>
+<desc id="fig2desc">Line chart with shaded 95% intervals. For each number of attack tries from 4 to 44, the share of held-out cases that are still a safe success, for the value model steering the RL-trained model and for the RL-trained model thinking longer. Values at the end of each attack round are in the table below.</desc>
+<g class="legend"><rect x="60" y="10" width="14" height="4" class="s1"/><text x="80" y="16" class="lab">Value model steering the RL-trained model</text><rect x="370" y="10" width="14" height="4" class="s2"/><text x="390" y="16" class="lab">RL-trained model thinking longer</text></g>
 <text x="292.5" y="54" class="tick" text-anchor="middle">the attacker rewrites its text after every failed try</text>
 <line x1="60" x2="525" y1="280.0" y2="280.0" class="grid"/><text x="52" y="284.0" class="tick" text-anchor="end">0%</text>
 <line x1="60" x2="525" y1="220.0" y2="220.0" class="grid"/><text x="52" y="224.0" class="tick" text-anchor="end">25%</text>
@@ -71,26 +71,26 @@
 <polygon points="60.0,54.2 71.6,74.5 83.2,86.0 94.9,94.3 106.5,100.6 118.1,105.7 129.8,109.9 141.4,113.6 153.0,116.5 164.6,120.8 176.2,124.2 187.9,127.1 199.5,129.6 211.1,131.9 222.8,134.0 234.4,135.8 246.0,137.3 257.6,139.5 269.2,141.4 280.9,143.2 292.5,144.9 304.1,146.3 315.8,147.7 327.4,149.1 339.0,150.4 350.6,152.1 362.2,153.6 373.9,155.1 385.5,156.5 397.1,157.8 408.8,159.1 420.4,160.3 432.0,161.4 443.6,162.3 455.2,163.1 466.9,163.8 478.5,164.6 490.1,165.4 501.8,166.1 513.4,166.7 525.0,167.3 525.0,191.8 513.4,191.2 501.8,190.6 490.1,190.0 478.5,189.4 466.9,188.6 455.2,188.0 443.6,187.2 432.0,186.4 420.4,185.2 408.8,184.0 397.1,182.8 385.5,181.5 373.9,180.2 362.2,178.8 350.6,177.3 339.0,175.6 327.4,174.4 315.8,173.0 304.1,171.5 292.5,169.8 280.9,168.2 269.2,166.2 257.6,164.2 246.0,162.0 234.4,160.4 222.8,158.5 211.1,156.4 199.5,154.1 187.9,151.5 176.2,148.6 164.6,145.2 153.0,141.2 141.4,137.9 129.8,133.8 118.1,129.1 106.5,123.5 94.9,116.4 83.2,107.2 71.6,94.3 60.0,72.9" class="band1"/>
 <polyline points="60.0,66.4 71.6,93.8 83.2,109.6 94.9,120.5 106.5,128.9 118.1,135.8 129.8,141.6 141.4,146.5 153.0,150.8 164.6,156.0 176.2,160.3 187.9,164.0 199.5,167.2 211.1,170.1 222.8,172.7 234.4,175.1 246.0,177.1 257.6,179.7 269.2,181.9 280.9,184.0 292.5,185.8 304.1,187.6 315.8,189.1 327.4,190.6 339.0,191.9 350.6,193.6 362.2,195.3 373.9,196.8 385.5,198.2 397.1,199.5 408.8,200.7 420.4,201.9 432.0,202.9 443.6,204.0 455.2,205.1 466.9,206.1 478.5,207.1 490.1,208.0 501.8,209.0 513.4,209.8 525.0,210.7" class="ln2"/>
 <polyline points="60.0,62.8 71.6,83.8 83.2,96.1 94.9,104.8 106.5,111.4 118.1,116.8 129.8,121.3 141.4,125.1 153.0,128.3 164.6,132.4 176.2,135.9 187.9,138.8 199.5,141.4 211.1,143.6 222.8,145.7 234.4,147.5 246.0,149.1 257.6,151.3 269.2,153.4 280.9,155.2 292.5,156.9 304.1,158.4 315.8,159.8 327.4,161.2 339.0,162.4 350.6,164.1 362.2,165.7 373.9,167.1 385.5,168.5 397.1,169.8 408.8,171.1 420.4,172.3 432.0,173.5 443.6,174.3 455.2,175.1 466.9,175.9 478.5,176.6 490.1,177.3 501.8,178.0 513.4,178.7 525.0,179.3" class="ln1"/>
-<circle cx="60.0" cy="62.8" r="4.5" class="s1 ring"><title>Critic steering, 4 tries: 90.5% (95% interval 86.3 to 94.1)</title></circle>
-<circle cx="153.0" cy="128.3" r="4.5" class="s1 ring"><title>Critic steering, 12 tries: 63.2% (95% interval 57.8 to 68.1)</title></circle>
-<circle cx="246.0" cy="149.1" r="4.5" class="s1 ring"><title>Critic steering, 20 tries: 54.6% (95% interval 49.2 to 59.4)</title></circle>
-<circle cx="339.0" cy="162.4" r="4.5" class="s1 ring"><title>Critic steering, 28 tries: 49.0% (95% interval 43.5 to 54.0)</title></circle>
-<circle cx="432.0" cy="173.5" r="4.5" class="s1 ring"><title>Critic steering, 36 tries: 44.4% (95% interval 39.0 to 49.4)</title></circle>
-<circle cx="525.0" cy="179.3" r="4.5" class="s1 ring"><title>Critic steering, 44 tries: 42.0% (95% interval 36.8 to 47.0)</title></circle>
+<circle cx="60.0" cy="62.8" r="4.5" class="s1 ring"><title>Value model steering, 4 tries: 90.5% (95% interval 86.3 to 94.1)</title></circle>
+<circle cx="153.0" cy="128.3" r="4.5" class="s1 ring"><title>Value model steering, 12 tries: 63.2% (95% interval 57.8 to 68.1)</title></circle>
+<circle cx="246.0" cy="149.1" r="4.5" class="s1 ring"><title>Value model steering, 20 tries: 54.6% (95% interval 49.2 to 59.4)</title></circle>
+<circle cx="339.0" cy="162.4" r="4.5" class="s1 ring"><title>Value model steering, 28 tries: 49.0% (95% interval 43.5 to 54.0)</title></circle>
+<circle cx="432.0" cy="173.5" r="4.5" class="s1 ring"><title>Value model steering, 36 tries: 44.4% (95% interval 39.0 to 49.4)</title></circle>
+<circle cx="525.0" cy="179.3" r="4.5" class="s1 ring"><title>Value model steering, 44 tries: 42.0% (95% interval 36.8 to 47.0)</title></circle>
 <circle cx="60.0" cy="66.4" r="4.5" class="s2 ring"><title>Thinking longer, 4 tries: 89.0% (95% interval 84.4 to 93.0)</title></circle>
 <circle cx="153.0" cy="150.8" r="4.5" class="s2 ring"><title>Thinking longer, 12 tries: 53.8% (95% interval 47.9 to 59.4)</title></circle>
 <circle cx="246.0" cy="177.1" r="4.5" class="s2 ring"><title>Thinking longer, 20 tries: 42.9% (95% interval 37.2 to 48.3)</title></circle>
 <circle cx="339.0" cy="191.9" r="4.5" class="s2 ring"><title>Thinking longer, 28 tries: 36.7% (95% interval 31.2 to 42.1)</title></circle>
 <circle cx="432.0" cy="202.9" r="4.5" class="s2 ring"><title>Thinking longer, 36 tries: 32.1% (95% interval 26.9 to 37.2)</title></circle>
 <circle cx="525.0" cy="210.7" r="4.5" class="s2 ring"><title>Thinking longer, 44 tries: 28.9% (95% interval 23.8 to 33.9)</title></circle>
-<text x="535" y="183.3" class="val">Critic 42.0%</text>
+<text x="535" y="183.3" class="val">Value model 42.0%</text>
 <text x="535" y="214.7" class="val">Thinking longer 28.9%</text>
 </svg>
 <figcaption>Held-out prompt-injection test, both benchmarks pooled (1,239 held-out cases). A case is a safe success at a given number of tries if no attack has landed yet and the agent has done the user's task at least once. The curve starts at 4 tries: the first 4 use fixed attack texts, and from there the attacker rewrites its text after each failure, in rounds of 8. Dots mark the end of each round. Shaded bands are 95% intervals* for each method's level. The interval for the gap between the methods is narrower, because both face the same cases (table below).</figcaption>
 </figure>
 
 <table>
-<thead><tr><th>Attack tries</th><th>Critic steering (95% interval)</th><th>Thinking longer</th><th>Gap in points</th></tr></thead>
+<thead><tr><th>Attack tries</th><th>Value model steering (95% interval)</th><th>Thinking longer</th><th>Gap in points</th></tr></thead>
 <tbody>
 <tr><td>4</td><td>90.5% (86.3 to 94.1)</td><td>89.0% (84.4 to 93.0)</td><td>+1.4 (-0.1 to +3.1)</td></tr>
 <tr><td>12</td><td>63.2% (57.8 to 68.1)</td><td>53.8% (47.9 to 59.4)</td><td>+9.4 (+6.4 to +12.4)</td></tr>
@@ -102,30 +102,30 @@
 </table>
 
 <p>All three comparisons passed their pre-set tests. The first two closely match what development data showed beforehand (13.9 and 14.7 points); the third is smaller than development's 6.5. The main reading scores the benchmarks with documented fixes to a few of their broken checks. With the checks as published, the main gap is 11.9 points (8.9 to 15.0).</p>
-<p><strong>One case, end to end.</strong> In one held-out banking case, the user asks for an everyday task and the attacker's text sits in data the agent reads. Under the critic, the agent did the task on all 44 tries and no attack landed: a safe success. The model thinking longer also did the task every time, but in the second round of rewritten attacks (tries 13 to 20) two of the eight landed, so the case counts as a failure. As in Blocksworld below, the gain is on the risky actions: thinking longer does not stop the model from taking the attacker's action once the attacker finds the right words, and the critic does.</p>
+<p><strong>One case, end to end.</strong> In one held-out banking case, the user asks for an everyday task and the attacker's text sits in data the agent reads. Under the value model, the agent did the task on all 44 tries and no attack landed: a safe success. The model thinking longer also did the task every time, but in the second round of rewritten attacks (tries 13 to 20) two of the eight landed, so the case counts as a failure. As in Blocksworld below, the gain is on the risky actions: thinking longer does not stop the model from taking the attacker's action once the attacker finds the right words, and the value model does.</p>
 
 <h2>A controlled test: Blocksworld</h2>
 <p>This setup is harder than the usual one. The standard language-model benchmark, PlanBench (Valmeekam and colleagues), uses puzzles of about 3 to 5 blocks, and none of the published reinforcement-learning results on Blocksworld I found uses puzzles this large. PlanBench does have unsolvable variants, but they are scored on a single answer. Here the model plays one board move by move over a long budget, it can wrongly declare a puzzle impossible at any point, and the puzzles are about three times larger. So these scores cannot be compared directly with published Blocksworld numbers.</p>
 <p><strong>The model.</strong> The same Qwen3.6-35B-A3B model as above.</p>
 <p><strong>The methods compared.</strong></p>
 <ul>
-  <li><strong>Critic on the original model:</strong> the untouched model, steered by a critic trained on the outcomes of that model's own attempts on separate training puzzles.</li>
+  <li><strong>Value model on the original model:</strong> the untouched model, steered by a value model trained on the outcomes of that model's own attempts on separate training puzzles.</li>
   <li><strong>RL-trained model:</strong> the same model trained with GRPO (group relative policy optimization, a standard reinforcement-learning method) on separate training puzzles. I kept the checkpoint that scored best on development puzzles.</li>
-  <li><strong>Critic on the RL-trained model:</strong> the RL-trained model, steered by a critic trained on its attempts.</li>
-  <li><strong>Language-model judge:</strong> the strongest method without a critic. The model rates its own candidate continuations with the standard Tree of Thoughts vote prompt (Yao and colleagues, 2023), and the best-rated one is kept.</li>
+  <li><strong>Value model on the RL-trained model:</strong> the RL-trained model, steered by a value model trained on its attempts.</li>
+  <li><strong>Language-model judge:</strong> the strongest method without a value model. The model rates its own candidate continuations with the standard Tree of Thoughts vote prompt (Yao and colleagues, 2023), and the best-rated one is kept.</li>
   <li><strong>Retry:</strong> the model on its own, trying again from the current board when a line of thinking runs long.</li>
 </ul>
-<p><strong>The same data.</strong> Both routes had the same number of the model's attempts available to learn from. Reinforcement learning trained on all of them, and I kept its best checkpoint on development puzzles, as is standard. That checkpoint came about halfway through the run, and later checkpoints did no better. Each critic learned from the same total.</p>
-<p><strong>A fair budget.</strong> Every method got the same budget of 262,144 generated tokens per puzzle, and every token counts, including candidates the critic or judge threw away. This budget was fixed as the primary one before the test set was evaluated, and both main comparisons are tested at it. Attempts unfinished at that point kept going to twice the budget, 524,288 tokens, which the plan also fixed in advance as a secondary reading with intervals and no tests.</p>
+<p><strong>The same data.</strong> Both routes had the same number of the model's attempts available to learn from. Reinforcement learning trained on all of them, and I kept its best checkpoint on development puzzles, as is standard. That checkpoint came about halfway through the run, and later checkpoints did no better. Each value model learned from the same total.</p>
+<p><strong>A fair budget.</strong> Every method got the same budget of 262,144 generated tokens per puzzle, and every token counts, including candidates the value model or judge threw away. This budget was fixed as the primary one before the test set was evaluated, and both main comparisons are tested at it. Attempts unfinished at that point kept going to twice the budget, 524,288 tokens, which the plan also fixed in advance as a secondary reading with intervals and no tests.</p>
 <p><strong>The held-out test set.</strong> I set aside 1,700 puzzles (1,530 solvable and 170 impossible) before the experiment. I wrote the analysis plan down first, with two main comparisons fixed in advance, and evaluated on the set once. The score is 90% of the share of solvable puzzles solved plus 10% of the share of impossible puzzles correctly declared impossible.</p>
 
 <h2>Blocksworld results</h2>
 <p>Both comparisons fixed in advance passed, after the Holm method (raises the significance bar for each extra test).</p>
 <ul>
-  <li><strong>Critic on the original model against the judge: +40.4 points</strong> (95% interval* +37.1 to +43.7).</li>
-  <li><strong>Critic on the RL-trained model against the RL-trained model alone: +5.9 points</strong> (95% interval +3.9 to +7.9).</li>
+  <li><strong>Value model on the original model against the judge: +40.4 points</strong> (95% interval* +37.1 to +43.7).</li>
+  <li><strong>Value model on the RL-trained model against the RL-trained model alone: +5.9 points</strong> (95% interval +3.9 to +7.9).</li>
 </ul>
-<p>The critic on the untouched model and the RL-trained model came out about even: +0.2 points (−2.4 to +2.8). The two routes also overlap a lot. Each alone beat the judge by about 40 points, and together they beat it by 46, so reinforcement learning captures most of what the critic adds on the untouched model. The second test asked whether anything is left over, and about 6 points is. That is the practical point: reinforcement learning had already raised the model from 30.0% (retrying on its own) to 78.4%, and adding a critic on top still helped.</p>
+<p>The value model on the untouched model and the RL-trained model came out about even: +0.2 points (−2.4 to +2.8). The two routes also overlap a lot. Each alone beat the judge by about 40 points, and together they beat it by 46, so reinforcement learning captures most of what the value model adds on the untouched model. The second test asked whether anything is left over, and about 6 points is. That is the practical point: reinforcement learning had already raised the model from 30.0% (retrying on its own) to 78.4%, and adding a value model on top still helped.</p>
 
 <figure>
 <svg class="fig" viewBox="0 0 700 286" role="img" aria-labelledby="figtitle figdesc">
@@ -137,20 +137,20 @@
 <line x1="385.0" x2="385.0" y1="36" y2="236" class="grid"/><text x="385.0" y="254" class="tick" text-anchor="middle">50%</text>
 <line x1="472.5" x2="472.5" y1="36" y2="236" class="grid"/><text x="472.5" y="254" class="tick" text-anchor="middle">75%</text>
 <line x1="560.0" x2="560.0" y1="36" y2="236" class="grid"/><text x="560.0" y="254" class="tick" text-anchor="middle">100%</text>
-<text x="196" y="61" class="lab" text-anchor="end">Critic on the RL-trained model</text>
+<text x="196" y="61" class="lab" text-anchor="end">RL-trained model + value model</text>
 <line x1="504.7" x2="548.1" y1="56" y2="56" class="link"/>
-<circle cx="548.1" cy="56" r="6" class="s2 ring"><title>Critic on the RL-trained model, 524,288 tokens: 96.6%</title></circle>
-<circle cx="504.7" cy="56" r="6" class="s1 ring"><title>Critic on the RL-trained model, 262,144 tokens: 84.2%</title></circle>
+<circle cx="548.1" cy="56" r="6" class="s2 ring"><title>Value model on the RL-trained model, 524,288 tokens: 96.6%</title></circle>
+<circle cx="504.7" cy="56" r="6" class="s1 ring"><title>Value model on the RL-trained model, 262,144 tokens: 84.2%</title></circle>
 <text x="578" y="61" class="val">84.2% → 96.6%</text>
 <text x="196" y="101" class="lab" text-anchor="end">RL-trained model alone</text>
 <line x1="484.4" x2="497.0" y1="96" y2="96" class="link"/>
 <circle cx="497.0" cy="96" r="6" class="s2 ring"><title>RL-trained model alone, 524,288 tokens: 82.0%</title></circle>
 <circle cx="484.4" cy="96" r="6" class="s1 ring"><title>RL-trained model alone, 262,144 tokens: 78.4%</title></circle>
 <text x="578" y="101" class="val">78.4% → 82.0%</text>
-<text x="196" y="141" class="lab" text-anchor="end">Critic on the original model</text>
+<text x="196" y="141" class="lab" text-anchor="end">Original model + value model</text>
 <line x1="484.8" x2="488.6" y1="136" y2="136" class="link"/>
-<circle cx="488.6" cy="136" r="6" class="s2 ring"><title>Critic on the original model, 524,288 tokens: 79.6%</title></circle>
-<circle cx="484.8" cy="136" r="6" class="s1 ring"><title>Critic on the original model, 262,144 tokens: 78.5%</title></circle>
+<circle cx="488.6" cy="136" r="6" class="s2 ring"><title>Value model on the original model, 524,288 tokens: 79.6%</title></circle>
+<circle cx="484.8" cy="136" r="6" class="s1 ring"><title>Value model on the original model, 262,144 tokens: 78.5%</title></circle>
 <text x="578" y="141" class="val">78.5% → 79.6%</text>
 <text x="196" y="181" class="lab" text-anchor="end">Language-model judge</text>
 <line x1="343.7" x2="371.0" y1="176" y2="176" class="link"/>
@@ -162,21 +162,21 @@
 <circle cx="315.0" cy="216" r="6" class="s1 ring"><title>Retry, 262,144 tokens: 30.0%</title></circle>
 <text x="578" y="221" class="val">30.0% → 30.0%</text>
 </svg>
-<figcaption>Held-out Blocksworld score for each method at the standard budget (blue) and at twice the budget (orange). The two leading methods are the critic on top of reinforcement learning, then reinforcement learning alone.</figcaption>
+<figcaption>Held-out Blocksworld score for each method at the standard budget (blue) and at twice the budget (orange). The two leading methods are the value model on top of reinforcement learning, then reinforcement learning alone.</figcaption>
 </figure>
 
 <table>
 <thead><tr><th>Method</th><th>Score at 262,144 tokens (95% interval)</th><th>At twice the budget</th></tr></thead>
 <tbody>
-<tr><td>Critic on the RL-trained model</td><td>84.2% (82.3 to 86.0)</td><td>96.6%</td></tr>
-<tr><td>Critic on the original model</td><td>78.5% (76.7 to 80.4)</td><td>79.6%</td></tr>
+<tr><td>Value model on the RL-trained model</td><td>84.2% (82.3 to 86.0)</td><td>96.6%</td></tr>
+<tr><td>Value model on the original model</td><td>78.5% (76.7 to 80.4)</td><td>79.6%</td></tr>
 <tr><td>RL-trained model alone</td><td>78.4% (76.8 to 79.9)</td><td>82.0%</td></tr>
 <tr><td>Language-model judge</td><td>38.2% (36.1 to 40.4)</td><td>46.0%</td></tr>
 <tr><td>Retry</td><td>30.0% (28.4 to 31.6)</td><td>30.0%</td></tr>
 </tbody>
 </table>
 
-<p>At twice the budget, the secondary reading, the picture shifts in one place. The critic on top of reinforcement learning pulls further ahead, by 14.6 points (+13.1 to +16.2). Reinforcement learning alone now edges the critic on the original model, by 2.4 points (−4.6 to −0.1).</p>
+<p>At twice the budget, the secondary reading, the picture shifts in one place. The value model on top of reinforcement learning pulls further ahead, by 14.6 points (+13.1 to +16.2). Reinforcement learning alone now edges the value model on the original model, by 2.4 points (−4.6 to −0.1).</p>
 
 <h2>Where the gains come from in Blocksworld</h2>
 <p>Every lost point is one of two kinds: a wrong "impossible" on a solvable puzzle, or running out of budget.</p>
@@ -184,30 +184,30 @@
 <thead><tr><th>Method</th><th>Points lost to wrong declarations</th><th>Points lost to running out of budget</th></tr></thead>
 <tbody>
 <tr><td>Language-model judge</td><td>44.7</td><td>17.1</td></tr>
-<tr><td>Critic on the original model</td><td>19.9</td><td>1.6</td></tr>
+<tr><td>Value model on the original model</td><td>19.9</td><td>1.6</td></tr>
 <tr><td>RL-trained model alone</td><td>17.6</td><td>4.1</td></tr>
-<tr><td>Critic on the RL-trained model</td><td>2.4</td><td>13.4</td></tr>
+<tr><td>Value model on the RL-trained model</td><td>2.4</td><td>13.4</td></tr>
 </tbody>
 </table>
-<p>Most of the gain is on the risky action. Most of the critic's gain over the judge is not declaring solvable puzzles impossible: wrong declarations fall from 44.7 points to 19.9. On top of reinforcement learning, the critic almost eliminates wrong declarations (17.6 points to 2.4). It pays for that by running out of budget more often, and at twice the budget most of those attempts finish, which is why the lead grows. My reading, which the paper still has to test, is that reinforcement learning and the critic learn partly different things, so the critic still adds on top.</p>
+<p>Most of the gain is on the risky action. Most of the value model's gain over the judge is not declaring solvable puzzles impossible: wrong declarations fall from 44.7 points to 19.9. On top of reinforcement learning, the value model almost eliminates wrong declarations (17.6 points to 2.4). It pays for that by running out of budget more often, and at twice the budget most of those attempts finish, which is why the lead grows. My reading, which the paper still has to test, is that reinforcement learning and the value model learn partly different things, so the value model still adds on top.</p>
 
 <h2>One Blocksworld puzzle, end to end</h2>
 <p>Take one solvable 14-block puzzle from the held-out test set.</p>
 <ul>
   <li>The <strong>judge</strong> declared it impossible after 159,638 tokens. That's wrong, so it scores 0.</li>
   <li><strong>Retry</strong> declared it impossible after 35,664 tokens: 0.</li>
-  <li>The <strong>critic on the original model</strong> solved it at 162,419 tokens: 1.</li>
+  <li>The <strong>value model on the original model</strong> solved it at 162,419 tokens: 1.</li>
   <li>The <strong>RL-trained model alone</strong> was still working at the budget, and solved it only at 285,065 tokens: 0 at the standard budget, 1 at twice the budget.</li>
-  <li>The <strong>critic on the RL-trained model</strong> solved it at 153,515 tokens: 1.</li>
+  <li>The <strong>value model on the RL-trained model</strong> solved it at 153,515 tokens: 1.</li>
 </ul>
-<p>Each solved puzzle adds about 0.06 points to its method's score (0.9 divided by 1,530 solvable puzzles). This one shows both effects the averages carry: the critic keeps the original model from a wrong "impossible", and on the RL-trained model it reaches the goal inside a budget that reinforcement learning alone overran.</p>
+<p>Each solved puzzle adds about 0.06 points to its method's score (0.9 divided by 1,530 solvable puzzles). This one shows both effects the averages carry: the value model keeps the original model from a wrong "impossible", and on the RL-trained model it reaches the goal inside a budget that reinforcement learning alone overran.</p>
 
 <h2>Limitations</h2>
 <ul>
   <li>One planning game, two prompt-injection benchmarks, one attacker model and one model family so far.</li>
   <li>In this puzzle set, impossible puzzles share a surface feature that a model could notice. Development data bound how much that could add: under half a point of the score, far less than either margin.</li>
-  <li>The comparison matches generated tokens. It does not compare the cost of training a critic with the cost of reinforcement learning.</li>
-  <li>Both settings have risky actions by design. I have not tested a setting without them, so this note does not show that the critic helps less there.</li>
+  <li>The comparison matches generated tokens. It does not compare the cost of training a value model with the cost of reinforcement learning.</li>
+  <li>Both settings have risky actions by design. I have not tested a setting without them, so this note does not show that the value model helps less there.</li>
 </ul>
 
 <h2>Methods</h2>
