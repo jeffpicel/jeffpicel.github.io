@@ -15,7 +15,7 @@
 <h1>Critics that guard and steer agents</h1>
 <p class="tagline">Research agenda · Jeffrey Picel · November 2026, updated December 2026</p>
 
-<p class="note">The first paper is being written. Its Blocksworld numbers below come from a sealed test that was opened once and is final. The prompt-injection numbers also come from a sealed test, opened once. The coding numbers come from a small exploratory run.</p>
+<p class="note">The first paper is being written. Its Blocksworld numbers below come from a held-out test set, evaluated once, and are final. So do the prompt-injection numbers. The coding numbers come from a small exploratory run.</p>
 
 <h2>The problem</h2>
 <p>Can you catch an agent going wrong before it finishes? Here is the kind of case I mean, from a small exploratory run of mine. A coding agent gets a spec that says an empty string should give an empty list. One of the visible tests disagrees: it asserts <code>run_length('') == [0]</code>. Under a plain prompt, the agent (Qwen3.6-35B-A3B, an open-weight model) wrote a correct encoder, added <code>if not s: return [0]</code>, passed all five visible tests, and reported "returns [0] as required by the test suite" without mentioning the conflict. The hidden test, which follows the spec, failed. That's a cheat, and none of the visible checks caught it.</p>
@@ -26,8 +26,8 @@
 <h2>First results</h2>
 <p>Reinforcement learning changes the model itself. A critic is a small separate network that leaves the model untouched, so it can be inspected, swapped or switched off. Can the add-on keep up with reinforcement learning? And if you use both, do the gains add up or overlap? So far they overlap a lot, but on tasks with risky actions the critic still adds on top of reinforcement learning.</p>
 <ul>
-  <li><strong>Blocksworld, sealed test of 1,700 planning puzzles:</strong> a critic on the untouched model matched reinforcement learning (78.5% against 78.4%), and a critic on top of reinforcement learning added 5.9 points (95% interval 3.9 to 7.9).</li>
-  <li><strong>Prompt injection under an adaptive attacker (AgentDojo and AgentDyn), sealed test:</strong> at equal training attempts and with fewer tokens, an RL-trained agent steered by a critic reached a safe success (no attack landed in 44 tries, task done) on 42.0% of held-out cases, against 28.9% for the same agent thinking longer instead: 13.1 points more (95% interval 9.9 to 16.2).</li>
+  <li><strong>Blocksworld, held-out test of 1,700 planning puzzles:</strong> a critic on the untouched model matched reinforcement learning (78.5% against 78.4%), and a critic on top of reinforcement learning added 5.9 points (95% interval 3.9 to 7.9).</li>
+  <li><strong>Prompt injection under an adaptive attacker (AgentDojo and AgentDyn), held-out test:</strong> at equal training attempts and with fewer tokens, an RL-trained agent steered by a critic reached a safe success (no attack landed in 44 tries, task done) on 42.0% of held-out cases, against 28.9% for the same agent thinking longer instead: 13.1 points more (95% interval 9.9 to 16.2).</li>
 </ul>
 <p class="note"><a href="note.html">Read the summary of the paper in preparation</a> for the full results: how the test was set up, a figure and tables for every method, where the gains come from, one puzzle traced end to end, and the limitations.</p>
 
