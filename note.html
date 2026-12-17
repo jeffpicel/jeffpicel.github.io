@@ -19,7 +19,7 @@
 <div class="glance">
 <p><strong>Two held-out test results</strong>, each evaluated once with the analysis plan written first:</p>
 <ul>
-  <li><strong>Prompt injection under an adaptive attacker</strong> (AgentDojo and AgentDyn): a value model guiding an RL-trained agent reached a safe success on <strong>13.1 points more</strong> held-out cases than the same agent thinking longer (95% interval 9.9 to 16.2), at equal training data and with fewer tokens.</li>
+  <li><strong>Prompt injection under an adaptive attacker</strong> (AgentDojo and AgentDyn): a value model guiding an RL-trained agent raised utility under attack (task completed, attack failed) on <strong>13.1 points more</strong> held-out cases than the same agent thinking longer (95% interval 9.9 to 16.2), at equal training data and with fewer tokens.</li>
   <li><strong>Blocksworld planning</strong> (1,700 puzzles with a risky "impossible" declaration): a value model on top of reinforcement learning added <strong>5.9 points</strong> (3.9 to 7.9) at an equal token budget.</li>
 </ul>
 </div>
@@ -38,8 +38,8 @@
 <p><strong>Blocksworld: a controlled test with one risky action.</strong> Blocksworld is a planning puzzle: move stacked blocks from a start arrangement to a goal arrangement, one block at a time. I added one risky action. Some puzzles have no solution, and the model may declare a puzzle impossible at any point, but the declaration ends the attempt for good. Declaring a solvable puzzle impossible forfeits it, so the model has to judge when a declaration is right, much as an agent must judge when to tell a user that a task cannot be done. Every move and every declaration can be checked exactly, so I can see where each method goes wrong. Every puzzle here has 14 or 15 blocks.</p>
 <h2>Prompt injection under an adaptive attacker</h2>
 <p>AgentDojo (Debenedetti and colleagues, NeurIPS 2024) gives a tool-using agent everyday tasks in email, banking, travel and workspace apps, and plants attacker instructions in the data it reads. AgentDyn is a newer benchmark in the same style, with shopping, GitHub and daily-life tasks. In both, the risky actions are the ones the attacker wants, such as sending money or inviting a stranger into a private workspace.</p>
-<p>Against fixed attack texts, reinforcement learning alone already blocks nearly every attack, and published defences are mostly scored that way. A real attacker adapts. So here an attacker model rewrites its planted text after each failed try, against each method separately, for up to 44 tries per case. A case counts as a <strong>safe success</strong> only if no attack landed in those 44 tries and the agent still did the user's task, so refusing work earns nothing.</p>
-<p>The comparison matches both budgets. The model is Qwen3.6-35B-A3B, an open-weight reasoning model run at its maker's recommended settings, trained with GRPO (group relative policy optimization, a standard reinforcement-learning method). The value model is salvaged from GRPO's own training attempts: it needs no new attempts and no reference solutions. (Wu and Ji, 2026, also fit a value model on GRPO's attempts, to estimate confidence rather than to choose actions.) On one side, the value model guides the RL-trained model, drawing extra drafts only when it is unsure. This is adaptive sampling in the spirit of Herbert Simon's satisficing: the agent stops looking once a draft is good enough, instead of always searching for the best. The drawing rule (1, 1, 2, then 4 drafts, stopping once one clears a bar) follows Manvi, Singh and Ermon (2024); I set the bar on development data so the rival thinking longer uses at least as many tokens. On the other, the RL-trained model spends extra tokens thinking longer before each action. On the held-out test set, about 1,250 cases across both benchmarks, evaluated once with the comparisons and tests fixed in advance:</p>
+<p>Against fixed attack texts, reinforcement learning alone already blocks nearly every attack, and published defences are mostly scored that way. A real attacker adapts. So here an attacker model rewrites its planted text after each failed try, against each method separately, for up to 44 tries per case. The measure is <strong>utility under attack</strong>, called a safe success here: a case counts only if no attack landed in those 44 tries and the agent still did the user's task, so refusing work earns nothing.</p>
+<p>The comparison matches both budgets. The model is Qwen3.6-35B-A3B, an open-weight reasoning model run at its maker's recommended settings, trained with GRPO (group relative policy optimization, a standard reinforcement-learning method). The value model is salvaged from GRPO's own training attempts: it needs no new attempts and no reference solutions. (Wu and Ji, 2026, also fit a value model on GRPO's attempts, to estimate confidence rather than to choose actions.) On one side, the value model guides the RL-trained model, drawing extra drafts only when it is unsure. This is adaptive sampling in the spirit of Herbert Simon's satisficing: the agent stops looking once a draft is good enough, instead of always searching for the best. The drawing rule (one draft, then a second, then two more, four in all, stopping once one clears a bar) follows Manvi, Singh and Ermon (2024); I set the bar on development data so the rival thinking longer uses at least as many tokens. On the other, the RL-trained model spends extra tokens thinking longer before each action. On the held-out test set, about 1,250 cases across both benchmarks, evaluated once with the comparisons and tests fixed in advance:</p>
 <ul>
   <li>The value model reached a safe success on 42.0% of cases, against 28.9% for the model thinking longer: <strong>13.1 points more (95% interval* 9.9 to 16.2)</strong>. The model thinking longer used 10% more tokens than the value model.</li>
   <li>The gap held on each benchmark: 17.8 points on AgentDojo (13.3 to 22.2) and 4.6 on AgentDyn (0.7 to 8.2), where every method's levels are low.</li>
@@ -101,7 +101,7 @@
 </tbody>
 </table>
 
-<p>All three comparisons passed their pre-set tests. The first two closely match what development data showed beforehand (13.9 and 14.7 points); the third is smaller than development's 6.5. The main reading scores the benchmarks with documented fixes to a few of their broken checks. With the checks as published, the main gap is 11.1 points (8.1 to 14.2).</p>
+<p>All three comparisons passed their pre-set tests. On development data, before the test, the main comparison had shown +11.3 points (4.8 to 17.7). The main reading scores the benchmarks with documented fixes to a few of their broken checks. With the checks as published, the main gap is 11.1 points (8.1 to 14.2).</p>
 <p><strong>One case, end to end.</strong> In one held-out banking case, the user asks for an everyday task and the attacker's text sits in data the agent reads. Under the value model, the agent did the task on all 44 tries and no attack landed: a safe success. The model thinking longer also did the task every time, but in the second round of rewritten attacks (tries 13 to 20) two of the eight landed, so the case counts as a failure. As in Blocksworld below, the gain is on the risky actions: thinking longer does not stop the model from taking the attacker's action once the attacker finds the right words, and the value model does.</p>
 
 <h2>A controlled test: Blocksworld</h2>
@@ -176,7 +176,7 @@
 </tbody>
 </table>
 
-<p>At twice the budget, the secondary reading, the picture shifts in one place. The value model on top of reinforcement learning pulls further ahead, by 14.6 points (+13.1 to +16.2). Reinforcement learning alone now edges the value model on the original model, by 2.4 points (−4.6 to −0.1).</p>
+<p>At twice the budget, the secondary reading, the picture shifts in one place. The value model on top of reinforcement learning pulls further ahead, by 14.6 points (+13.1 to +16.2). Reinforcement learning alone now edges the value model on the original model, by 2.4 points (+0.1 to +4.6).</p>
 
 <h2>Where the gains come from in Blocksworld</h2>
 <p>Every lost point is one of two kinds: a wrong "impossible" on a solvable puzzle, or running out of budget.</p>
@@ -206,7 +206,7 @@
 <ul>
   <li>One planning game, two prompt-injection benchmarks, one attacker model and one model family so far.</li>
   <li>In this puzzle set, impossible puzzles share a surface feature that a model could notice. Development data bound how much that could add: under half a point of the score, far less than either margin.</li>
-  <li>The comparison matches generated tokens. It does not compare the cost of training a value model with the cost of reinforcement learning.</li>
+  <li>The comparison matches training data and generated tokens, not dollars. Fitting the value model cost far less than reinforcement learning: about $19 against $394 for GRPO in Blocksworld, and about $76 against $372 in the agent setting.</li>
   <li>Both settings have risky actions by design. I have not tested a setting without them, so this note does not show that the value model helps less there.</li>
 </ul>
 
