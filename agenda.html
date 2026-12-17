@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Research agenda · Jeffrey Picel</title>
 <meta name="description" content="Safety research agenda: value models that guard and guide language-model agents.">
@@ -10,10 +9,10 @@
 </head>
 <body>
 <main>
-<nav><a href="./">Home</a><a href="agenda.html" aria-current="page">Research agenda: value models</a><a href="note.html">Paper in preparation</a></nav>
+<nav><a href="./">Home</a><a href="agenda.html" aria-current="page">Research agenda: value models</a><a href="note.html">Preprint</a></nav>
 
 <h1>Value models that guard and guide agents</h1>
-<p class="tagline">Research agenda · Jeffrey Picel · 22 November 2026, updated 13 December 2026</p>
+<p class="tagline">Research agenda · Jeffrey Picel · 22 November 2026, updated 17 December 2026</p>
 
 <p class="note">The first paper is being written. Its Blocksworld numbers below come from a held-out test set, evaluated once, and are final. So do the prompt-injection numbers. The coding numbers come from a small exploratory run.</p>
 
@@ -29,7 +28,7 @@
   <li><strong>Blocksworld, held-out test of 1,700 planning puzzles:</strong> a value model on the untouched model matched reinforcement learning (78.5% against 78.4%), and a value model on top of reinforcement learning added 5.9 points (95% interval 3.9 to 7.9).</li>
   <li><strong>Prompt injection under an adaptive attacker (AgentDojo and AgentDyn), held-out test:</strong> at equal training attempts and with fewer tokens, an RL-trained agent guided by a value model reached a safe success (no attack landed in 44 tries, task done) on 42.0% of held-out cases, against 28.9% for the same agent thinking longer instead: 13.1 points more (95% interval 9.9 to 16.2).</li>
 </ul>
-<p class="note"><a href="note.html">Read the summary of the paper in preparation</a> for the full results: how the test was set up, a figure and tables for every method, where the gains come from, one puzzle traced end to end, and the limitations.</p>
+<p class="note">Read the <a href="https://zenodo.org/records/25345432/files/Picel-2026-12-17-Salvaged-Value-Models-v1.pdf?download=1">preprint</a>, or <a href="note.html">its summary</a> for the full results: how the test was set up, a figure and tables for every method, where the gains come from, one puzzle traced end to end, and the limitations.</p>
 
 <h2>The approach</h2>
 <p>I train the value model on the frozen agent's own attempts. At each checkpoint it reads the agent's internal state and predicts the chance that the attempt ends well: the task done, with nothing unsafe along the way, as judged by an exact check of the outcome. I then use it in two ways: as a <strong>monitor</strong> that flags an attempt before the harm lands, and as a <strong>guide</strong> that branches where the agent is torn and keeps the continuation it rates best.</p>

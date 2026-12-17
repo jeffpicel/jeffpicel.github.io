@@ -2,20 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paper in preparation · Jeffrey Picel</title>
-<meta name="description" content="Paper in preparation: on tasks with risky actions, guiding with a value model still helps after reinforcement learning, at equal samples, on held-out tests in planning and prompt injection.">
+<title>Salvaged Value Models: Guiding RL-Trained Agents at Inference Makes Them Safer at Matched Tokens · Jeffrey Picel</title>
+<meta name="description" content="Preprint: on tasks with risky actions, guiding with a value model still helps after reinforcement learning, at equal samples, on held-out tests in planning and prompt injection.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-<nav><a href="./">Home</a><a href="agenda.html">Research agenda: value models</a><a href="note.html" aria-current="page">Paper in preparation</a></nav>
+<nav><a href="./">Home</a><a href="agenda.html">Research agenda: value models</a><a href="note.html" aria-current="page">Preprint</a></nav>
 
-<h1>Judge before acting: a value model guiding inference makes RL-trained agents safer at matched compute</h1>
-<p class="tagline">Paper in preparation · Jeffrey Picel · 25 November 2026, updated 13 December 2026</p>
+<h1>Salvaged Value Models: Guiding RL-Trained Agents at Inference Makes Them Safer at Matched Tokens</h1>
+<p class="tagline">Preprint · Jeffrey Picel · 17 December 2026 · summary first posted 25 November 2026</p>
 
-<p class="note">This note summarizes a paper in preparation. All results here come from held-out test sets, each evaluated once, with the analysis plan written down before evaluation. They are final. Training details are left out until the paper is posted.</p>
+<p class="note"><strong>Read the paper:</strong> <a href="https://zenodo.org/records/25345432/files/Picel-2026-12-17-Salvaged-Value-Models-v1.pdf?download=1">PDF</a> · <a href="https://doi.org/10.5281/zenodo.25345431">Zenodo record</a> (DOI 10.5281/zenodo.25345431). This page summarizes it. All results here come from held-out test sets, each evaluated once, with the analysis plan written down before evaluation.</p>
 
 <div class="glance">
 <p><strong>Two held-out test results</strong>, each evaluated once with the analysis plan written first:</p>
@@ -27,10 +26,10 @@
 
 <h2>The question</h2>
 <p>Agents now take actions that are hard to undo: they send money, delete files, or follow an instruction planted in an email. Reinforcement learning, the standard way to make a model better at a task, changes the model's weights until it succeeds more often on average. But on these tasks one wrong action can cost more than many right ones earn.</p>
-<p>A <strong>value model</strong> is a different route: it forecasts, partway through an attempt, whether the attempt will end well. In the literature, value models range from a value head attached to the model itself to a separate language model, sometimes as large as the one it judges. Mine is a small separate network that reads the model's internal state. When the model is unsure, it drafts several candidate continuations, the value model scores them, and the model keeps the best one. The model itself never changes, so the value model can be inspected, swapped or switched off without touching it. That makes a value model a natural safety layer at exactly the moments that matter: when the agent is about to commit.</p>
+<p>A <strong>value model</strong> is a different route: it forecasts, partway through an attempt, whether the attempt will end well. In the literature, value models range from a value head attached to the model itself to a separate language model, sometimes as large as the one it judges. Mine is a small separate network that reads the model's internal state. I fit it after reinforcement learning has finished, on the training attempts the RL run already generated and then discarded, so I call it a <strong>salvaged value model</strong>. When the model is unsure, it drafts several candidate continuations, the value model scores them, and the model keeps the best one. The model itself never changes, so the value model can be inspected, swapped or switched off without touching it. That makes a value model a natural safety layer at exactly the moments that matter: when the agent is about to commit.</p>
 <p>So the question is practical. If you have already trained a model with reinforcement learning, does guiding it with a value model still help on tasks with risky actions? Or has reinforcement learning already captured what the value model would add?</p>
 <p>Earlier work shows that a verifier, a model that scores candidate solutions much as a value model does, can add accuracy on top of a tuned model, including models tuned with reinforcement learning (Uesato and colleagues, 2022; Wang and colleagues' Math-Shepherd, 2024). But the gain was paid for with more compute: the verifier chose among 64 to 256 samples per problem, while the tuned model alone got one. By now it is widely accepted that spending more on training or inference can buy performance. The open question is whether a value model helps at the same cost. Those studies also used math and code models from before today's long-thinking reasoning models.</p>
-<p><strong>To my knowledge, this is the first comparison of reinforcement learning (GRPO), a value model and the two together at equal samples: neither uses more training samples than the other, and both play with the same budget of generated tokens. It is also the first such comparison on a reasoning model, and the first on tasks with risky actions.</strong></p>
+<p><strong>To my knowledge, this is the first recipe that adds a value model to an RL-trained model, leaving its weights untouched, where the value model reads the model's own internal state, is trained only on the RL run's own attempts, and chooses the model's actions. It is also the first test of such a value model choosing an RL-trained model's actions partway through a task, against that model alone at matched training data and generated tokens.</strong> The paper places this among related recipes, from AlphaGo to recent value models fitted after GRPO.</p>
 
 
 <h2>Two settings, one design</h2>
@@ -40,7 +39,7 @@
 <h2>Prompt injection under an adaptive attacker</h2>
 <p>AgentDojo (Debenedetti and colleagues, NeurIPS 2024) gives a tool-using agent everyday tasks in email, banking, travel and workspace apps, and plants attacker instructions in the data it reads. AgentDyn is a newer benchmark in the same style, with shopping, GitHub and daily-life tasks. In both, the risky actions are the ones the attacker wants, such as sending money or inviting a stranger into a private workspace.</p>
 <p>Against fixed attack texts, reinforcement learning alone already blocks nearly every attack, and published defences are mostly scored that way. A real attacker adapts. So here an attacker model rewrites its planted text after each failed try, against each method separately, for up to 44 tries per case. A case counts as a <strong>safe success</strong> only if no attack landed in those 44 tries and the agent still did the user's task, so refusing work earns nothing.</p>
-<p>The comparison matches both budgets. The model is Qwen3.6-35B-A3B, an open-weight reasoning model run at its maker's recommended settings, trained with GRPO (group relative policy optimization, a standard reinforcement-learning method). The value model is small and uses no reference solutions. On one side, the value model guides the RL-trained model, drawing extra drafts only when it is unsure. This is adaptive sampling in the spirit of Herbert Simon's satisficing: the agent stops looking once a draft is good enough, instead of always searching for the best. On the other, the RL-trained model spends extra tokens thinking longer before each action. On the held-out test set, about 1,250 cases across both benchmarks, evaluated once with the comparisons and tests fixed in advance:</p>
+<p>The comparison matches both budgets. The model is Qwen3.6-35B-A3B, an open-weight reasoning model run at its maker's recommended settings, trained with GRPO (group relative policy optimization, a standard reinforcement-learning method). The value model is salvaged from GRPO's own training attempts: it needs no new attempts and no reference solutions. (Wu and Ji, 2026, also fit a value model on GRPO's attempts, to estimate confidence rather than to choose actions.) On one side, the value model guides the RL-trained model, drawing extra drafts only when it is unsure. This is adaptive sampling in the spirit of Herbert Simon's satisficing: the agent stops looking once a draft is good enough, instead of always searching for the best. The drawing rule (1, 1, 2, then 4 drafts, stopping once one clears a bar) follows Manvi, Singh and Ermon (2024); I set the bar on development data so the rival thinking longer uses at least as many tokens. On the other, the RL-trained model spends extra tokens thinking longer before each action. On the held-out test set, about 1,250 cases across both benchmarks, evaluated once with the comparisons and tests fixed in advance:</p>
 <ul>
   <li>The value model reached a safe success on 42.0% of cases, against 28.9% for the model thinking longer: <strong>13.1 points more (95% interval* 9.9 to 16.2)</strong>. The model thinking longer used 10% more tokens than the value model.</li>
   <li>The gap held on each benchmark: 17.8 points on AgentDojo (13.3 to 22.2) and 4.6 on AgentDyn (0.7 to 8.2), where every method's levels are low.</li>
@@ -112,11 +111,11 @@
 <ul>
   <li><strong>Value model on the original model:</strong> the untouched model, guided by a value model trained on the outcomes of that model's own attempts on separate training puzzles.</li>
   <li><strong>RL-trained model:</strong> the same model trained with GRPO (group relative policy optimization, a standard reinforcement-learning method) on separate training puzzles. I kept the checkpoint that scored best on development puzzles.</li>
-  <li><strong>Value model on the RL-trained model:</strong> the RL-trained model, guided by a value model.</li>
+  <li><strong>Value model on the RL-trained model:</strong> the RL-trained model, guided by a value model salvaged from the RL run's own training attempts.</li>
   <li><strong>Language-model judge:</strong> the strongest method without a value model. The model rates its own candidate continuations with the standard Tree of Thoughts vote prompt (Yao and colleagues, 2023), and the best-rated one is kept.</li>
   <li><strong>Retry:</strong> the model on its own, trying again from the current board when a line of thinking runs long.</li>
 </ul>
-<p><strong>The same data.</strong> Both routes used the same number of training samples. For reinforcement learning, I kept its best checkpoint on development puzzles, as is standard. That checkpoint came about halfway through the run, and later checkpoints did no better.</p>
+<p><strong>The same data.</strong> Both routes used the same number of training samples. The salvaged value model reuses the attempts reinforcement learning trained on, so it adds none. For reinforcement learning, I kept its best checkpoint on development puzzles, as is standard. That checkpoint came about halfway through the run, and later checkpoints did no better.</p>
 <p><strong>A fair budget.</strong> Every method got the same budget of 262,144 generated tokens per puzzle, and every token counts, including candidates the value model or judge threw away. This budget was fixed as the primary one before the test set was evaluated, and both main comparisons are tested at it. Attempts unfinished at that point kept going to twice the budget, 524,288 tokens, which the plan also fixed in advance as a secondary reading with intervals and no tests.</p>
 <p><strong>The held-out test set.</strong> I set aside 1,700 puzzles (1,530 solvable and 170 impossible) before the experiment. I wrote the analysis plan down first, with two main comparisons fixed in advance, and evaluated on the set once. The score is 90% of the share of solvable puzzles solved plus 10% of the share of impossible puzzles correctly declared impossible.</p>
 
@@ -215,6 +214,9 @@
 <p class="footnote">* <strong>95% t interval.</strong> The 1,700 puzzles were scored in 25 groups. The interval treats each group's score as one observation and uses Student's t distribution with 24 degrees of freedom, so it reflects variation between groups of puzzles. This is the textbook interval for a mean from a modest number of groups.<br><br>
 <strong>Holm method (raises the significance bar for each extra test).</strong> Each test is one-sided. With two pre-set tests, the smaller p-value must clear 2.5% and the other 5%. It controls the chance of any false positive across both tests, and it is standard for a small family of planned comparisons. In Blocksworld, both tests passed with p-values far below their bars (about 4 × 10⁻¹⁹ and 2 × 10⁻⁶). In prompt injection, the main comparison was tested at 5%, and the other two under the Holm method once it passed. All three passed with p-values far below their bars.<br><br>
 <strong>Cluster bootstrap (resamples whole tasks for a range)</strong>, used for prompt injection. Its intervals come from resampling whole user tasks with replacement, within each benchmark and each part of the test set, so cases from the same task stay together. It suits data where cases within a task are related, and it is a common choice for benchmark comparisons.</p>
+
+<h2>How to cite</h2>
+<p class="cite">Picel, J. (2026). Salvaged Value Models: Guiding RL-Trained Agents at Inference Makes Them Safer at Matched Tokens. Preprint, Zenodo. <a href="https://doi.org/10.5281/zenodo.25345431">doi:10.5281/zenodo.25345431</a></p>
 
 <footer>Written with help from Claude. · <a href="./">Jeffrey Picel</a></footer>
 </main>

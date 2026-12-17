@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jeffrey Picel</title>
 <meta name="description" content="Jeffrey Picel, independent AI researcher: how to trust what AI agents do, from value models to measurement and incentives.">
@@ -10,17 +9,17 @@
 </head>
 <body>
 <main>
-<nav><a href="./" aria-current="page">Home</a><a href="agenda.html">Research agenda: value models</a><a href="note.html">Paper in preparation</a></nav>
+<nav><a href="./" aria-current="page">Home</a><a href="agenda.html">Research agenda: value models</a><a href="note.html">Preprint</a></nav>
 
 <h1>Jeffrey Picel</h1>
 <p class="tagline">Independent AI researcher · AI safety, reasoning and evaluation</p>
 
-<p>I'm an independent AI researcher. Most of what I work on comes back to one question: how can we trust what an AI agent does when nobody can check every step? That splits into smaller questions. Can we tell, partway through, that an attempt is going wrong? What does training actually teach an agent, and what does it miss? And how do we measure any of this well enough to believe the answer? My first result: on tasks with risky actions, guiding an agent with a value model still helps even after reinforcement learning. <a href="note.html">Read the summary of the paper in preparation</a>.</p>
+<p>I'm an independent AI researcher. Most of what I work on comes back to one question: how can we trust what an AI agent does when nobody can check every step? That splits into smaller questions. Can we tell, partway through, that an attempt is going wrong? What does training actually teach an agent, and what does it miss? And how do we measure any of this well enough to believe the answer? My first result: on tasks with risky actions, guiding an agent with a value model still helps even after reinforcement learning. Read the <a href="https://zenodo.org/records/25345432/files/Picel-2026-12-17-Salvaged-Value-Models-v1.pdf?download=1">preprint</a> or <a href="note.html">its summary</a>.</p>
 
 <h2>What I'm working on</h2>
 <p>Only the first of these is written up so far. The others are placeholders for now.</p>
 <ul class="interests">
-  <li><strong><a href="agenda.html">Value models that guard and guide agents</a>.</strong> Small networks that read an agent's internal state partway through a task and forecast how the attempt will end, used to guide it or stop it. I compare them with training the agent itself by reinforcement learning. In the first held-out test, on 1,700 planning puzzles, a value model on the untouched model matched reinforcement learning, and adding a value model on top of reinforcement learning raised success by about 6 points. A paper is in preparation. Around it sit three more questions: what picture of the task a reasoning model builds over a long attempt, and how that picture shapes what a value model can learn; when a value model should step in; and when an agent should stop spending compute. <a href="agenda.html">Read more</a></li>
+  <li><strong><a href="agenda.html">Value models that guard and guide agents</a>.</strong> Small networks that read an agent's internal state partway through a task and forecast how the attempt will end, used to guide it or stop it. I compare them with training the agent itself by reinforcement learning. In the first held-out test, on 1,700 planning puzzles, a value model on the untouched model matched reinforcement learning, and adding a value model on top of reinforcement learning raised success by about 6 points. The preprint is <a href="https://doi.org/10.5281/zenodo.25345431">on Zenodo</a>. Around it sit three more questions: what picture of the task a reasoning model builds over a long attempt, and how that picture shapes what a value model can learn; when a value model should step in; and when an agent should stop spending compute. <a href="agenda.html">Read more</a></li>
   <li><strong>Learning from reward that generalizes.</strong> Reinforcement learning has worked very well within domains that have a checkable reward, such as math and code. Some of those gains carry over to nearby tasks, but they rarely travel far, so the field keeps building new training environments task by task. How can the gains from reward data carry across domains? I'm interested in signs that an agent has understood what matters, not just what was paid for: strategies, cognitive or physical, that carry over to new domains, that are learned quickly, or other markers of understanding. Part of this is whether a value model trained on some tasks still works on new ones. <span class="soon">Notes coming.</span></li>
   <li><strong>Paying for what you can measure.</strong> Economics has long studied what happens when people are paid only for the part of their work that can be measured. What does that predict when we train AI on rewards that miss part of what we care about, such as safety? Two questions I want to test: does learning to cheat on one task spread to others, and can a separate monitor catch kinds of cheating it was never shown? <span class="soon">Notes coming.</span></li>
 </ul>
@@ -39,7 +38,7 @@
   <li><a href="https://craft.faire.com/how-we-use-data-to-empower-sales-outreach-and-grow-faires-marketplace-6103852f3875">How we use data to empower sales outreach and grow Faire's marketplace</a> (Faire engineering blog, 2022)</li>
 </ul>
 
-<footer>San Francisco · Last updated 13 December 2026</footer>
+<footer>San Francisco · Last updated 17 December 2026</footer>
 </main>
 </body>
 </html>
